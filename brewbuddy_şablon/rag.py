@@ -75,3 +75,5 @@ if __name__ == "__main__":
     # print(answer("SN-1002 garantim geçerli mi?"))   -> süresi dolmuş
     # print(answer("Bitcoin fiyatı kaç?"))            -> bu bilgi elimde yok
     pass
+
+
