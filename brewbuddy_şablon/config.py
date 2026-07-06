@@ -3,7 +3,5 @@ from dotenv import load_dotenv
 
 load_dotenv()  # .env -> GOOGLE_API_KEY
 
-LLM_MODEL = "gemini-2.5-flash"       # KİLİTLİ — değiştirme
-EMBED_MODEL = "models/gemini-embedding-001"#   from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
-#   model = ChatGoogleGenerativeAI(model=LLM_MODEL)
-#   embeddings = GoogleGenerativeAIEmbeddings(model=EMBED_MODEL)
+LLM_MODEL = "gemini-2.5-flash"                 # KİLİTLİ — değiştirme
+EMBED_MODEL = "models/gemini-embedding-001"    # KİLİTLİ — değiştirme
