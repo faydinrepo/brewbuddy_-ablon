@@ -40,8 +40,10 @@ Bilgi tabanının tamamı `data/*.md` — hepsi tek RAG chain'e girer:
 
 - **`LEARN.md`** — önce bunu oku: API key, LangChain, embedding, vector search,
   RAG, FastAPI kavramları kısaca.
-- **`TASKS.md`** — işi task task böler (T0→T3), her birinde öğrenilecek kavram +
-  alt adımlar + kabul kriteri. Sırayla ilerle, verify etmeden geçme.
+- **`docs/tasks/task1.md`** — ödev 1: işi task task böler (T0→T3), her birinde
+  öğrenilecek kavram + alt adımlar + kabul kriteri. Sırayla ilerle, verify etmeden geçme.
+- **`docs/tasks/task2.md`** — ödev 2: konuşma hafızası + session (T4→T6). Ödev 1 bitince.
+- **`docs/tasks/task3.md`** — ödev 3: vector DB derinleşmesi (şimdilik kavram taslağı).
 
 Özet akış:
 1. **T1** RAG chain (`rag.py`) — `data/*.md` bilgi tabanından tek LCEL chain ile cevap
