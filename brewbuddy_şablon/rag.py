@@ -1,11 +1,7 @@
 """Tek parça — BrewBuddy destek asistanı: tek LCEL RAG chain. TASKS.md T1'e bak.
 data/ altındaki TÜM .md dosyaları bilgi tabanı (kılavuz + sipariş + garanti).
-Agent/tool YOK — sadece retriever | prompt | model | parser."""
-import shutil
-import tempfile
-from functools import lru_cache
+Buraya sen yaz. Agent/tool YOK — sadece retriever | prompt | model | parser."""
 from pathlib import Path
-
 from config import LLM_MODEL, EMBED_MODEL
 from langchain_community.document_loaders import TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -15,70 +11,45 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough
 
+# Veri klasörünün mutlak yolu
 DATA_DIR = Path(__file__).parent / "data"
-INDEX_DIR = Path(__file__).parent / "faiss_index"
 
+# 1. Veriyi yükle: data/ altındaki tüm .md dosyalarını topla
+docs = []
+for f in DATA_DIR.glob("*.md"):
+    loader = TextLoader(str(f), encoding="utf-8")
+    docs.extend(loader.load())
 
-_FILES = ("index.faiss", "index.pkl")
+# 2. Parçala (chunk): uzun metni ~500 karakterlik parçalara böl
+splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+parcalar = splitter.split_documents(docs)
 
+# 3. Embed + FAISS: parçaları sayı vektörüne çevirip vector DB'ye koy
+embeddings = GoogleGenerativeAIEmbeddings(model=EMBED_MODEL)
+store = FAISS.from_documents(parcalar, embeddings)
 
-def _via_ascii_tmp(unicode_dir, work):
-    """faiss'in C okuyucu/yazıcısı non-ASCII path açamıyor (klasörde 'ş' var).
-    Why: işi ASCII temp klasörde yaptır, dosyaları Python (unicode-safe) ile taşı.
-    ponytail: %TEMP% ASCII varsayılıyor; kullanıcı adında Türkçe harf varsa burası da kırılır."""
-    with tempfile.TemporaryDirectory() as tmp:
-        return work(Path(tmp))
+# 4. Retriever: soruya en yakın metni getir
+retriever = store.as_retriever()
 
+# 5. Prompt: Şablon oluşturma
+prompt = ChatPromptTemplate.from_template(
+    "Sadece aşağıdaki bağlamı kullan. Bağlamda yoksa 'bu bilgi elimde yok' de. "
+    "Bağlam: {context} — Soru: {question}"
+)
 
-def _build_store(embeddings):
-    """FAISS'i diskten yükle; yoksa data/'dan kur ve diske kaydet (persistent).
-    Why allow_dangerous: index'i biz üretip repoya koyuyoruz, güvenilir kaynak.
-    ponytail: data/*.md değişince index bayatlar — yeniden indekslemek için faiss_index/'i sil."""
-    if INDEX_DIR.exists():
-        def load(tmp):
-            for name in _FILES:
-                shutil.copyfile(INDEX_DIR / name, tmp / name)
-            return FAISS.load_local(str(tmp), embeddings, allow_dangerous_deserialization=True)
-        return _via_ascii_tmp(INDEX_DIR, load)
+# 6. Model + chain (LCEL):
+model = ChatGoogleGenerativeAI(model=LLM_MODEL)
 
-    docs = []
-    for f in DATA_DIR.glob("*.md"):
-        docs.extend(TextLoader(str(f), encoding="utf-8").load())
-    parcalar = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50).split_documents(docs)
-    store = FAISS.from_documents(parcalar, embeddings)
+chain = (
+    {"context": retriever, "question": RunnablePassthrough()}
+    | prompt
+    | model
+    | StrOutputParser()
+)
 
-    INDEX_DIR.mkdir(parents=True, exist_ok=True)
-    def save(tmp):
-        store.save_local(str(tmp))
-        for name in _FILES:
-            shutil.copyfile(tmp / name, INDEX_DIR / name)
-    _via_ascii_tmp(INDEX_DIR, save)
-    return store
-
-
-@lru_cache(maxsize=1)
-def _build_chain():
-    """Chain'i tek sefer kur. Why: import anında değil, ilk answer() çağrısında
-    kurulur — key/internet yoksa import patlamaz."""
-    store = _build_store(GoogleGenerativeAIEmbeddings(model=EMBED_MODEL))
-
-    prompt = ChatPromptTemplate.from_template(
-        "Sadece aşağıdaki bağlamı kullan. Bağlamda yoksa 'bu bilgi elimde yok' de. "
-        "Bağlam: {context} — Soru: {question}"
-    )
-    model = ChatGoogleGenerativeAI(model=LLM_MODEL)
-
-    return (
-        {"context": store.as_retriever(), "question": RunnablePassthrough()}
-        | prompt
-        | model
-        | StrOutputParser()
-    )
-
-
+# 7. answer(soru) fonksiyonu: chain'i çağırıp string döndürsün
 def answer(soru):
-    return _build_chain().invoke(soru)
-
+    return chain.invoke(soru)
 
 if __name__ == "__main__":
     # verify: bu çıktıları elle kontrol et
