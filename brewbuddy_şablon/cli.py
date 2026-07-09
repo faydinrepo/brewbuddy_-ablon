@@ -9,10 +9,17 @@ Kullanım:
 Kullanıcı "çık" yazınca program sonlanır.
 """
 from rag import answer
+
 while True:
     soru = input("Soru: ")
-    if soru.lower() == "çık":
+    
+    # Kullanıcı boş giriş yaparsa (doğrudan Enter'a basarsa) hata almamak için geç
+    if not soru.strip():
+        continue
+        
+    if soru.strip().lower() == "çık":
         print("Program sonlandırılıyor...")
         break
+    
     cevap = answer(soru)
-    print(f"Cevap: {cevap}")
+    print(f"Cevap: {cevap}\n")
