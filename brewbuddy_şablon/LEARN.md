@@ -1,6 +1,6 @@
 # Öğrenilecek Kavramlar (görevlere başlamadan önce oku)
 
-Bu dosya **kavramları** anlatır, `TASKS.md` ise **ne yapacağını** adım adım söyler.
+Bu dosya **kavramları** anlatır, `docs/tasks/task1.md` ise **ne yapacağını** adım adım söyler.
 Hiçbir şey bilmiyormuş gibi yazıldı — panik yok. Önce buradaki bölümü kısaca oku,
 sonra ilgili görevde uygulayınca oturur. Anlamadığın terimi en alttaki
 **Mini Sözlük**'te ara.

@@ -1,7 +1,7 @@
 """
 BrewBuddy CLI arayüzü
 ----------------------
-TASKS.md T2 görevi: terminalden soru sor, rag.py'deki answer() ile cevap al.
+docs/tasks/task1.md T2 görevi: terminalden soru sor, rag.py'deki answer() ile cevap al.
 
 Kullanım:
     python cli.py

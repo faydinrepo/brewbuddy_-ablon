@@ -1,6 +1,7 @@
-"""Tek parça — BrewBuddy destek asistanı: tek LCEL RAG chain. TASKS.md T1'e bak.
+"""Tek parça — BrewBuddy destek asistanı: tek LCEL RAG chain. docs/tasks/task1.md T1'e bak.
 data/ altındaki TÜM .md dosyaları bilgi tabanı (kılavuz + sipariş + garanti).
-Buraya sen yaz. Agent/tool YOK — sadece retriever | prompt | model | parser."""
+Agent/tool YOK — sadece retriever | prompt | model | parser."""
+from functools import lru_cache
 from pathlib import Path
 from config import LLM_MODEL, EMBED_MODEL
 from langchain_community.document_loaders import TextLoader
@@ -11,45 +12,38 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough
 
-# Veri klasörünün mutlak yolu
+# Veri klasörünün mutlak yolu (scriptin yanı — çalışılan dizinden bağımsız)
 DATA_DIR = Path(__file__).parent / "data"
 
-# 1. Veriyi yükle: data/ altındaki tüm .md dosyalarını topla
-docs = []
-for f in DATA_DIR.glob("*.md"):
-    loader = TextLoader(str(f), encoding="utf-8")
-    docs.extend(loader.load())
-
-# 2. Parçala (chunk): uzun metni ~500 karakterlik parçalara böl
-splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-parcalar = splitter.split_documents(docs)
-
-# 3. Embed + FAISS: parçaları sayı vektörüne çevirip vector DB'ye koy
-embeddings = GoogleGenerativeAIEmbeddings(model=EMBED_MODEL)
-store = FAISS.from_documents(parcalar, embeddings)
-
-# 4. Retriever: soruya en yakın metni getir
-retriever = store.as_retriever()
-
-# 5. Prompt: Şablon oluşturma
-prompt = ChatPromptTemplate.from_template(
+PROMPT = ChatPromptTemplate.from_template(
     "Sadece aşağıdaki bağlamı kullan. Bağlamda yoksa 'bu bilgi elimde yok' de. "
     "Bağlam: {context} — Soru: {question}"
 )
 
-# 6. Model + chain (LCEL):
-model = ChatGoogleGenerativeAI(model=LLM_MODEL)
 
-chain = (
-    {"context": retriever, "question": RunnablePassthrough()}
-    | prompt
-    | model
-    | StrOutputParser()
-)
+@lru_cache(maxsize=1)
+def _chain():
+    """RAG zincirini ilk çağrıda bir kez kur (lazy, tek sefer).
+    Why: modül import anında kurmak → her `import rag`'da (CLI açılışı, her uvicorn
+    worker/reload) tüm chunk'ları yeniden embed'ler = paralı API + yavaş açılış;
+    key/internet yoksa import bile patlar. lru_cache(1) → süreç başına tek kurulum."""
+    docs = []
+    for f in DATA_DIR.glob("*.md"):
+        docs.extend(TextLoader(str(f), encoding="utf-8").load())
+    parcalar = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50).split_documents(docs)
+    store = FAISS.from_documents(parcalar, GoogleGenerativeAIEmbeddings(model=EMBED_MODEL))
+    model = ChatGoogleGenerativeAI(model=LLM_MODEL)
+    return (
+        {"context": store.as_retriever(), "question": RunnablePassthrough()}
+        | PROMPT
+        | model
+        | StrOutputParser()
+    )
 
-# 7. answer(soru) fonksiyonu: chain'i çağırıp string döndürsün
+
 def answer(soru):
-    return chain.invoke(soru)
+    return _chain().invoke(soru)
+
 
 if __name__ == "__main__":
     # verify: bu çıktıları elle kontrol et
