@@ -1,5 +1,4 @@
-"""Son parça — FastAPI ile RAG chain'i dışarı aç. docs/tasks/task1.md son göreve bak.
-Çalıştır: uvicorn api:app --reload   ->  http://127.0.0.1:8000/docs"""
+import time
 import uuid
 from fastapi import FastAPI
 from pydantic import BaseModel
@@ -7,8 +6,8 @@ from rag import answer
 
 app = FastAPI()
 
-# SESSIONS: session_id -> [(soru, cevap), ...] listesi
-SESSIONS: dict[str, list] = {}
+# SESSIONS: session_id -> {"gecmis": [(soru, cevap), ...], "son": timestamp}
+SESSIONS: dict[str, dict] = {}
 
 
 class ChatIn(BaseModel):
@@ -16,21 +15,44 @@ class ChatIn(BaseModel):
     session_id: str | None = None
 
 
+class ResetIn(BaseModel):
+    session_id: str
+
+
 @app.post("/chat")
 def chat(body: ChatIn):
-    # session_id yoksa yeni bir UUID oluşturuyoruz
     sid = body.session_id or str(uuid.uuid4())
+    now = time.time()
     
-    # Bu oturumun geçmişini depodan alıyoruz (yoksa boş liste oluşturur)
-    gecmis = SESSIONS.setdefault(sid, [])
+    # Session yoksa oluştur
+    if sid not in SESSIONS:
+        SESSIONS[sid] = {"gecmis": [], "son": now}
+        
+    session = SESSIONS[sid]
     
-    # Cevabı üretiyoruz (geçmiş bilgisini de parametre olarak gönderiyoruz)
+    # TTL Kontrolü: 30 dakika (1800 saniye) boyunca işlem yapılmadıysa geçmişi temizle
+    if now - session["son"] > 1800:
+        session["gecmis"] = []
+        
+    gecmis = session["gecmis"]
+    
+    # Cevabı geçmişi de göndererek üretiyoruz
     cevap = answer(body.soru, gecmis=gecmis)
     
     # Bu turdaki soru-cevap ikilisini geçmişe kaydediyoruz
     gecmis.append((body.soru, cevap))
+    session["son"] = now
     
+    # Max History Kontrolü: Son 5 turu (10 mesaj) koru, daha eski olanları sil
+    if len(gecmis) > 5:
+        gecmis.pop(0)
+        
     # Hem cevabı hem de session_id'yi geri döndürüyoruz
     return {"cevap": cevap, "session_id": sid}
 
-# verify: uvicorn ile aç, /docs'tan /chat'i dene: {"soru": "A123 nerede?"} -> kargoda
+
+@app.post("/reset")
+def reset(body: ResetIn):
+    SESSIONS.pop(body.session_id, None)
+    return {"durum": "temizlendi"}
+
