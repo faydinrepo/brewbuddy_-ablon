@@ -4,9 +4,28 @@ Bu dosya Ödev 2 (Konuşma Hafızası + Session) kapsamında tamamlanan adımlar
 
 ## Tamamlanan Görevler
 
-*   [x] **T4: Session store (bellek içi hafıza)** - FastAPI `api.py` dosyasında `SESSIONS` sözlüğü oluşturularak session takibi yapıldı.
-*   [x] **T5: History-aware chat (takip soruları çalışsın)** - `rag.py` dosyasındaki LCEL zinciri `gecmis` kabul edecek şekilde güncellendi ve takip sorularına doğru cevap verilmesi sağlandı. CLI (`cli.py`) ve API (`api.py`) bu hafızayı kullanacak şekilde entegre edildi.
-*   [x] **T6: Session hijyeni (TTL + max history + /reset)** - Son erişim damgası ile 30 dk hareketsizlik durumunda geçmiş temizleme (TTL), son 5 turun hafızada tutulması ve `/reset` endpoint'i eklendi.
+*   [x] **T4: Session store (bellek içi hafıza)** (`e9cc515`) - FastAPI `api.py` dosyasında `SESSIONS` sözlüğü oluşturularak session takibi yapıldı.
+*   [x] **T5: History-aware chat (takip soruları çalışsın)** (`5d86b45`) - `rag.py` dosyasındaki LCEL zinciri `gecmis` kabul edecek şekilde güncellendi ve takip sorularına doğru cevap verilmesi sağlandı. CLI (`cli.py`) ve API (`api.py`) bu hafızayı kullanacak şekilde entegre edildi.
+*   [x] **T6: Session hijyeni (TTL + max history + /reset)** (`dbc8cb9`) - Son erişim damgası ile 30 dk hareketsizlik durumunda geçmiş temizleme (TTL), son 5 turun hafızada tutulması ve `/reset` endpoint'i eklendi.
+
+---
+
+## Mentor Kontrolü (kod okuması, 2026-07-13)
+
+Sıra doğru (T4 → T5 → T6), kilitli stack korunmuş, vector DB'ye dokunulmamış, yeni kütüphane yok (`uuid` + `time` stdlib). Kod kabul kriterlerini karşılıyor:
+
+| Kriter | Durum | Nerede |
+|---|---|---|
+| İlk istek `session_id`'siz → yeni id dönüyor | ✔ | `api.py:24` |
+| Aynı id ile geçmiş birikiyor, farklı id karışmıyor | ✔ | `api.py:28-31` |
+| Takip sorusu geçmişe bağlanıyor | ✔ | `rag.py` `{gecmis}` alanı + `format_gecmis` |
+| TTL 30 dk → geçmiş sıfırlanıyor | ✔ | `api.py:34` (son-erişim her turda güncelleniyor) |
+| Max history = son 5 tur | ✔ | `api.py:47` |
+| `/reset` → hatırlamıyor, olmayan id'de 500 yok | ✔ | `api.py:56` (`pop(sid, None)`) |
+
+**Açık kalanlar:**
+1. T6'nın üç kabul kriterinden yalnızca `/reset` için doğrulama çıktısı var — max history ve TTL için çıktı yok. (TTL'i elle test etmek için 1800'ü geçici olarak küçültmek yeterli.)
+2. `cli.py`'de `gecmis` sınırsız büyüyor; API'deki 5 tur sınırı CLI'ye uygulanmamış. Uzun CLI oturumunda prompt şişer.
 
 ---
 
