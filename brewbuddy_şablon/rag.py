@@ -2,6 +2,7 @@
 data/ altındaki TÜM .md dosyaları bilgi tabanı (kılavuz + sipariş + garanti).
 Agent/tool YOK — sadece retriever | prompt | model | parser."""
 from functools import lru_cache
+from operator import itemgetter
 from pathlib import Path
 from config import LLM_MODEL, EMBED_MODEL
 from langchain_community.document_loaders import TextLoader
@@ -17,6 +18,7 @@ DATA_DIR = Path(__file__).parent / "data"
 
 PROMPT = ChatPromptTemplate.from_template(
     "Sadece aşağıdaki bağlamı kullan. Bağlamda yoksa 'bu bilgi elimde yok' de. "
+    "Konuşma Geçmişi:\n{gecmis}\n"
     "Bağlam: {context} — Soru: {question}"
 )
 
@@ -34,15 +36,30 @@ def _chain():
     store = FAISS.from_documents(parcalar, GoogleGenerativeAIEmbeddings(model=EMBED_MODEL))
     model = ChatGoogleGenerativeAI(model=LLM_MODEL)
     return (
-        {"context": store.as_retriever(), "question": RunnablePassthrough()}
+        {
+            "context": itemgetter("question") | store.as_retriever(),
+            "question": itemgetter("question"),
+            "gecmis": itemgetter("gecmis")
+        }
         | PROMPT
         | model
         | StrOutputParser()
     )
 
 
-def answer(soru):
-    return _chain().invoke(soru)
+def format_gecmis(gecmis):
+    if not gecmis:
+        return ""
+    lines = []
+    for s, c in gecmis:
+        lines.append(f"Kullanıcı: {s}")
+        lines.append(f"Asistan: {c}")
+    return "\n".join(lines)
+
+
+def answer(soru, gecmis=None):
+    gecmis_str = format_gecmis(gecmis)
+    return _chain().invoke({"question": soru, "gecmis": gecmis_str})
 
 
 if __name__ == "__main__":
@@ -51,3 +68,4 @@ if __name__ == "__main__":
     print(answer("A123 siparişim nerede?"))         # -> kargoda
     print(answer("SN-1002 garantim geçerli mi?"))   # -> süresi dolmuş
     print(answer("Bitcoin fiyatı kaç?"))            # -> bu bilgi elimde yok
+

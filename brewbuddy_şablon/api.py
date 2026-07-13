@@ -24,8 +24,8 @@ def chat(body: ChatIn):
     # Bu oturumun geçmişini depodan alıyoruz (yoksa boş liste oluşturur)
     gecmis = SESSIONS.setdefault(sid, [])
     
-    # Cevabı üretiyoruz (T5 adımında geçmişi de zincire dahil edeceğiz)
-    cevap = answer(body.soru)
+    # Cevabı üretiyoruz (geçmiş bilgisini de parametre olarak gönderiyoruz)
+    cevap = answer(body.soru, gecmis=gecmis)
     
     # Bu turdaki soru-cevap ikilisini geçmişe kaydediyoruz
     gecmis.append((body.soru, cevap))

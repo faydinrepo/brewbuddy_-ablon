@@ -10,6 +10,8 @@ Kullanıcı "çık" yazınca program sonlanır.
 """
 from rag import answer
 
+gecmis = []
+
 while True:
     soru = input("Soru: ")
     
@@ -21,5 +23,7 @@ while True:
         print("Program sonlandırılıyor...")
         break
     
-    cevap = answer(soru)
+    cevap = answer(soru, gecmis=gecmis)
+    gecmis.append((soru, cevap))
+    
     print(f"Cevap: {cevap}\n")
