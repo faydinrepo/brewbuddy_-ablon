@@ -1,0 +1,227 @@
+---
+kaynak: yorumlar
+baslik: Philips EP5547/90 Kullanıcı Yorumları
+url: https://www.trendyol.com/philips/ep5547-90-tam-otomatik-espresso-ve-kahve-makinesi-p-822489334/yorumlar
+cekildi: 2026-07-14
+---
+
+- **5/5** (**** ****, 2026-01-02): kızım için almıştım kesinlikle alın gerçekten çok harika bir ürün
+- **5/5** (M** G**, 2024-05-01): Karıma hediye aldım, cok begendik tavsiye ederiz
+- **5/5** (ömer a., 2025-11-28): Ürünün kalitesi zaten belli üründen çok satıcıyı değerlendirmek istiyorum.ürün elime ulaştı kutu açılımını yaptım küçük bir parçasında sıkıntı vardı hemen satıc
+- **5/5** (a** y**, 2025-11-13): Ürün birenir aynı kusursuz bı sekılde geldı kargolamasıda cok özenlıydı tesekkürler
+- **5/5** (O** K**, 2024-12-24): Başarılı ve hızlı teşekkür ederim satıcıya paketleme falan çok iyi ürün sıkıntısız geldi ve gayette güzel şekilde çalışıyor
+- **5/5** (Mehmet T., 2025-11-06): Ürün sapa sağlam elime ulaştı paketleme harika ürün harika teşekkürler
+- **5/5** (C** T**, 2025-08-17): İnanılmaz güzel bir alet kargo çift kutuda geldi. Sağlam sorunsuz elimize ulaştı
+- **5/5** (Z** G**, 2024-08-16): Ürün çok güzel sağlam bir şekilde elimize ulaştı iyi ki dediğimiz keyifli anlara eşlik ediyor
+- **5/5** (N** Ş**, 2025-06-28): ürünün kurulumunu yaptım ekran yönlerdiriyo harika kahveler içmeye hazırız ailece çok teşekkür ederiz🌸
+- **5/5** (B** B**, 2025-12-15): En sevdiğim çok sevdiğim ben memnun kaldım tavsiye ederim. Ürün paketlemesi iyiydi ve elime sağlam bir şekilde ulaştı
+- **5/5** (S** U**, 2025-10-16): Mağazayı tebrik ederim bir gün sonra geldi paketlemesi herşeyi çok güzeldi teşekkür ederim
+- **5/5** (a** k**, 2024-11-13): çok beğendim çok güzel sorunsuz elime ulaştı çok güzel paketlenmiş teşekkür ederim
+- **5/5** (K** U**, 2025-04-09): süper çok menunum herzaman kullanıyorum teşekkürler tavsiye ederim
+- **5/5** (**** ****, 2025-11-28): Çok uzun süredir takip ediyorum Kasım indirimi ile 21.370 liraya aldım çok güzel kesinlikle tavsiye ediyorum Ayrıca bazıları soğuk yapıyor falan diye yazmış ben
+- **5/5** (K** Z**, 2025-12-06): Çok güzel iyi ki almışım harika kahveler yapıyorum
+- **5/5** (ayse b. e., 2025-12-26): bayıldığım tek kelimeyle çok guzel bir urun ev Cafe oldu
+- **5/5** (y** k**, 2025-12-22): ürün çabuk geldi. indirimde almıştım. iyiki de almışım. kullanımı çok kolay. alın. aldırın.
+- **5/5** (i** A**, 2025-02-15): kızımı aldım kızım beğendi ben de beğendim her eve bir şart herkese tavsiye ederim
+- **5/5** (E** Y**, 2026-03-10): Çok beğendim çok güzel kendime yaptığım en büyük iyilik🌸❤️kargo hızlı paketleme çok güzel teşekkür ediyorum 🙏🌸
+- **5/5** (**** ****, 2026-02-21): ürün çok güzel orjinal kabında geldi her hangi bi hasar yok severek kullaniyorum paketlemesi güzeldi kargo hızlıydı almak isteyenlere tavsiye ederim
+- **5/5** (E** F**, 2025-11-13): ürün paketlemesi gayet iyi ve ürün gayet kullanışlı bı ürün tavsiye ederim.
+- **5/5** (N** A** T**, 2025-11-20): çok araştırarak aldım gerçekten harika bir ürün sapasağlam kutuda geldi öncelikle hızlı teslimat, Türkçe menü eklenmiş kullanımı çok pratik kesinlikle tavsiye e
+- **5/5** (A** K**, 2025-12-13): Gerçekten harika kahveler yapıyor, sessiz ve çok pratik.İlgili satıcıya özenli paketlemesi ve hızlı kargoladığı için çok teşekkür ederim.
+- **5/5** (e** b**, 2024-11-08): Paketleme çok sağlamdı güzel özenle pakatlenmişti ürünü severek kullanıyorum satıcıya çok teşekkür ederim güzel özenli hızlı teslimatlı bir alışverişimdi.
+- **5/5** (A** K**, 2025-12-29): iyiki almışız severek kullanıyoruz vazgeçilmezim oldu👍 tavsiye ederim caffe seven birinde olmalı
+- **5/5** (e** g**, 2025-12-01): cokk beğendim gerçekten alacak olan varsa hiç düşünmeden alsin derim
+- **5/5** (K** Y**, 2024-09-17): Şimdi elime ulaştı kurulumunu yaptım sıra keyifte satıcıya teşekkürler çok sağlam kargolama paketleme nokta hatasız tereddüt etmeden alın aldırın ❤️
+- **5/5** (F** U**, 2025-11-20): İyiki almışım nefis kahveler içiyoruz ailecek sıcacık mis kokulu kahveler.Satıcıya teşekkürler korunaklı şekilde hızlı teslim ettikleri için .Herkese tavsiyemdi
+- **5/5** (M** B**, 2024-05-23): Salı sipariş verdim çarşamba bendeydi. Mükemmel bir ürün. Türkçe ekran olması da çok güzel. Düşünen herkese tavsiye ederim
+- **5/5** (R** B**, 2025-12-23): Ürün çok kullanışlı ve kahveleri çok lezzetli yapıyor kesinlikle düşünmeden alabilirsiniz kusursuz ve hasarsız  geldi biz çok severek kullanıyoruz
+- **5/5** (M** A**, 2025-11-08): Ürün gayet başarılı gayet güzel hızlı bir şekilde kahveyi hazırlıyor alır almaz hemen denedik kafelerden bir farkı yok  Satıcı güvenilir öğleden önce satın aldı
+- **5/5** (E** A**, 2025-03-10): Çok istediğim bir üründü kendime hediye olarak aldım iyi ki almışım 😍 paketleme de kargolama da gayet iyiydi
+- **5/5** (y** b**, 2024-09-25): ben satıcı araştırdım öyle aldım tabiki çoook memnunum iyiki de almışım
+- **5/5** (**** ****, 2025-11-15): Ürün çok güzel gerçekten kısa sürede elime ulaştı ve düzgün şekilde paketlenmiş kutulanmış tam çeyize alınmalık
+- **5/5** (**** ****, 2025-10-14): Ürün Harika 10/10 yıldız tavsiye ederim satıcı da çok ilgiliydi özellikle satıcıya Teşekkürlerimi belirtmek isterim  Dükkan35 harikasınız
+- **5/5** (M** B**, 2024-10-30): Eşime aldım çok beğendi alınmaya değer satıcı çok güzel paketlemişti teşekkürler hesaplımağaza
+- **5/5** (B** N** K**, 2025-10-13): satıcıya çok teşekkür ediyorum paketlemesi çok güzel yapılmıştı gönül rahatlığıyla tercih edebilirsiniz.
+- **5/5** (Mustafa K., 2026-03-27): güzel ürün tavsiye ederim satıcıya teşekkür ederim zamanında geldi 👍👍👍
+- **1/5** (Ali A., 2025-11-27): Ürün sıfır sağlam ve sorunsuz teslim edildi. Ayrıca kargo çok hızlı sipariş verdim ertesi gün geldi. Güncelleme ürün içerisinden bakım yağı çıkması gerekiyormuş
+- **5/5** (Ahmet A., 2025-11-08): Ürünü siparişi verdiğimden 2 gün içerisinde aldım, ambalajı, paketlemesi, ürün temizliği, gönderim hızı nedeni ile DENKEL satıcısına teşekkürlerimi iletiyorum…
+- **5/5** (M** N** K**, 2025-04-13): Mükemmel ürün satıcıya da teşekkürler hızlı kargo düzenli bi kutu sekılde teslım edildi.
+- **5/5** (**** ****, 2025-11-23): Bayadır almayı düşünüyordum çok araştırdım ev aldığım ürünü iyi ki de almışım çok severek kullanıyorum
+- **5/5** (B** D**, 2025-04-29): Çok güzel paketlenmişti.Çok şık çok pratik tavsiye ederim.
+- **5/5** (B** A**, 2025-04-10): Çok iyi ve kullanışlı bir cihaz. Aldığımdan çok memnunum
+- **5/5** (**** ****, 2025-11-27): Satıcıya çok teşekkür ederim sipariş verdim 23 saatte ürün elimize ulaştı paketleme kusursuz kargo çok hızlıydı ilğili ve başarılı firma hayırlı işleriniz olsun
+- **5/5** (Z** B**, 2026-03-19): Denkel saticisina ilgisi ve destegi icin tesekkur ederim. Hizli teslim edildi ve guzel paketlenmisti
+- **5/5** (**** ****, 2025-12-22): Kasım indirimleri ile aldım paketleme güzeldi kargo da hızlı ulaştı elime çok istediğim bir ürün dü iyiki almışım dedım
+- **5/5** (H** Ç**, 2024-11-10): Kendime yaptığım en güzel iyilik tabi eşim saolsun. Kahve severlere tavsiye ediyorum tadı mükemmel oluyor. Artık dışarıda kahve içmeye son. Sorunsuz kusursuz el
+- **5/5** (H** Ö**, 2025-11-14): Ürün mükemmel sorunsuz geldi
+- **5/5** (Y** K**, 2025-02-04): Kahve makinesini kurumsal bir mağazadan 30 bin tl alacaktık son anda kasada ödeme yapacakken vazgeçtim buradan almaya karar verdim 25 bin tl aldım aslında Delon
+- **5/5** (Ayşe U., 2026-01-23): kesinlikle tavsiye ederim kargo özenli hatası elime ulaştı ceyizlik aldım tavsiye ederim
+- **5/5** (K** H**, 2025-03-12): Eşim için aldım çok begendik harika bir ürün paketleme de çok güzel yapılmış hesaplimagaza dan alışveriş edilmesini tavsiye ederim
+- **1/5** (B** E**, 2025-10-27): Ürünü çeyizim için aldım, paketlenmesi düzgün görünüyordu ama ürünü bugün açtığımda arka kapağının kırık ve çatlak olduğunu ayrıldığımı gördüm. Satıcıya durumu
+- **5/5** (B** C**, 2026-03-01): uzun zamandır bekliyordum almak için bir anda kafa esti aldım geçtim iyi ki de almışım kurulumu çok basit Türkçe menü olması güzel kargo paketleme ürün sıkıntıs
+- **5/5** (damla k., 2026-01-26): Çeyizi amdım çok güzrl bayıldımm
+- **5/5** (**** ****, 2025-05-14): ürün güzel paketlenmişti gayet güzel bi ürün kesinlkle alınabilir
+- **5/5** (H** T** Ö**, 2024-05-05): Sorunsuz geldi çok beğendim teşekkür ederim herkese tavsiye ederim
+- **5/5** (İ** K**, 2024-10-11): öncelikle satıcıya özenli paketlemesinden dolayı çok teşekkür ederim. Ürün elime 3 günde sorunsuz bir şekilde ulaştı.Herkese gönül rahatlığıyla tavsiye ederim �
+- **5/5** (B** B** Ş**, 2025-03-20): Çok güzel hızlı kargo sağlam paketleme uzun zamandır almak istiyordum
+- **5/5** (G** K**, 2024-06-01): Sorunsuz tam kusursuz elime ulaştı teşekkür ediyorum kargoda çok hızlıydı iki günde geldi memnun kaldım
+- **5/5** (**** ****, 2024-11-25): Aşşırı güzel zaten annem de kullanıyor du bir tane de kendi evime aldım her zamanki gibi philips kalitesi muazzam 👍👍
+- **5/5** (**** ****, 2024-05-29): Şimdiye kadar aştığım en mantıklı alışveriş 2 aydır kullanıyorum ve aşırı memnunum
+- **5/5** (Selim K., 2026-02-10): Gayet başarılı tavsiye ederim hiç düşünmeden alın
+- **5/5** (Y** A**, 2024-12-28): Aldığımdan beri her gün kullanıyorum. Her gün dışarıda kahve içmektense evde arkadaşlarım ve eşimle oturup içmek çok zevkli. Eğer her gün kahve içmek istiyorsan
+- **5/5** (Ö** Ü**, 2025-09-11): Çok beğendim daha 20 kahve sıcak /soğuk deneyemedim latte süperdi kargo 3 günde geldi hasarsız sağlam ve çift kolide geldi teşekkürler 🤩
+- **5/5** (Gamze E., 2024-12-18): Çok memnun kaldım hemen denedim harika hızlı teslimat ve özenli paketleme için çok teşekkür ederim
+- **5/5** (p** s** d**, 2026-01-12): Harika cok mutlu oldum paketlemesi harikaydı hiç sıkıntı yasamadım kusursuz tavsiye ederim
+- **5/5** (G** Ö**, 2025-08-15): Harika.çok beğendim kahve severler için daha iyisini düşünemem
+- **5/5** (M** A**, 2024-05-24): Gayet güzel kargo yapılmış sorunsuz teslim aldık çok güzel ve başarılı özellikle Türkçe talimatı olması iyi kahvelerin hepsini denedim ilk yaptığım kahveler yoğ
+- **5/5** (Beyza Ö., 2024-05-12): Makinayı açtık kullandık gayet güzeldi Starbucks kahvelerine benziyor tadı Türkçe olması benim için çok iyi çeyizim için aldım
+- **5/5** (n** c**, 2025-01-26): Hergün istediğim lezzette kahve keyfi yaşatan cihazdır kendisi.İyi ki almışım.İnsanın kendine yaptığı en büyük iyilik gibi.
+- **5/5** (**** ****, 2024-12-04): Muazzam ötesi bir ürün herkese tavsiye ediyorummmmmmm
+- **5/5** (Emin T., 2025-09-19): mükemmel kızıma hediye aldım mükemmel kalite tavsiye ederim
+- **5/5** (L** T**, 2024-11-23): Baya hızlı teslim edildi. Paketleme ürünün değeri düşünüldüğünde çok özenli yapılmıştı. Çift kutu içinde teslim edildi. Elinize sağlık.
+- **5/5** (**** ****, 2025-01-09): Ürünüm elime ulaştı paketleme çok iyiydi gayet sağlam ve güvenli Özenle paketlenmiş teşekkürler
+- **5/5** (E** K**, 2026-03-27): ürünü 1 aydır kullanıyoruz eşime hediye olarak almıştım çok beğendi.
+- **5/5** (R** P** U**, 2025-11-23): Ürünü henüz kullanmadım. Ancak kurulumunu yaptık. Özenli paketlenmişti, görünüşte herhangi bir problem görmedim. İçinde herhangi bir eksiği yoktu. Satıcıya ilgi
+- **5/5** (Z** K**, 2025-04-19): Çok severek kullanıyorum iyi ki almışım
+- **5/5** (C** ü**, 2025-11-14): Ürün güzel paketlenmiş teşekkür ederim.Kahvr sevenler için tavsiye ederim.
+- **5/5** (E** Ö**, 2025-10-06): Çok güzel bir ürün başarılı paletleme ve başarılı satıcı
+- **5/5** (Z** S**, 2024-11-30): Sifir urun geldi  cok guzel paketlenmis ve hizli kargo   kahveleri muhtesem bu kadar guzrl tasarlanacagini hic tahmin etmedim  kahve ,sut , kopuk istedigin mikt
+- **5/5** (T** Y**, 2025-08-10): gerçekten muazzam ürün bilerek almıştım zaten fiyatın ucuzladığını görünce bide kupon varmış kaçırmadım insanın evinde kahve makinesinin olması muazzam güzel bi
+- **5/5** (B** U**, 2025-09-21): ürünüm çok güzel geldi,satıcıya teşekkürler. paketleme de güzeldi.
+- **5/5** (F** N** K**, 2025-05-24): Çok beğendim çok özenli paketlenmiş sağlam geldi güzel kahveler yapıyorum tşkler 🌺
+- **5/5** (T** K**, 2024-05-11): Çok güzel ürün firma ve kargo başarılıydı güzel şekilde elime ulaştı kahve yapımıda çok güzel teşekkürler
+- **5/5** (Gizem Ö., 2024-07-29): Gerçekten çok güzel bir makina. Starbuckstan aldığım kahveleri yapıyorum. Aynı starbuckstan aldığım kahveler gibi oluyor. İyi ki almışım. Alın aldırın :)
+- **5/5** (E** E**, 2025-08-28): Sorunsuz geldi. Paketleme güzeldi. Kullanmaya da başladık kahve çok lezzetli oluyor kesinlikle tavsiye ederim.
+- **5/5** (B** C**, 2025-03-03): Urun harika hasarsız elime ulaştı kurulumu çok kolay  bizi Kahve deneyiminde çok rahatlatan bir urun
+- **4/5** (**** ****, 2026-02-05): Youtube dan kurulum  videolarını  izledikten sonra ,kurulumunu yaptım sorunsuz  çalışıyor . piyasadaki fiyatlarına göre 5-6 bin lira daha uygun  ,memnun kaldım
+- **5/5** (Myrat O., 2025-03-01): Ürün çok güzel herkese almaya tavsiye ederim harika bir makina
+- **4/5** (M** D**, 2025-10-01): Çok iyi bir ürün kendim için aldığım altından sonraki en güzel hediye
+- **5/5** (B** E**, 2025-10-07): Mağazalarda daha uygun fiyat olduğu için buradan tercih ettik geldiği günden beri kullanıyoruz çok memnunuz tavsiye ediyorum
+- **5/5** (H** E**, 2025-03-06): ürünler çok güzel paketlenmiş. ve mükemmel geldi hiç bir sıkıntı yok.tesekurler
+- **5/5** (A** K**, 2025-10-12): Hem çok uygun fiyata aldık hem de o kadar hızlı kargolandı ki kuponları kaçırmayın
+- **5/5** (**** ****, 2025-07-04): Ürünü aldığımda satıcının hiç yorumu yoktu elektronik eşya alırken çok çekiniyor insan önce baya tereddüt ettim ama iyi ki almışım aynı gün kargoya verdi iki gü
+- **5/5** (B** C**, 2024-10-27): çok güzel ve kaliteli bi ürün .Eşim ve ben  çok beğendik.
+- **5/5** (Sevda U., 2024-12-21): Ürün çok güzel sağlam geldi hiç skntı yaşamadım kargo mükemmel sağlamdı açarken baya zorlandık teşekkürler
+- **5/5** (S** A**, 2025-05-11): Ürün gerçekten çok güzel.Guzel kahveler yapıyor...Satıcıya çok teşekkür ederim...Herkese tavsiye ederim...
+- **5/5** (B** T**, 2024-05-02): Beyaz olanı mutfağıma uyuyordu ama daha fazla bekleyemezdim soğuk olması ayrıca cezbetti ve Türkçe oluşu mükemmel.içerisinden bakım yağı ve su ölçüm testi çıkıy
+- **5/5** (**** ****, 2025-06-20): Mükemmel bir ürün her farklı şeyler tadıyorum  çok araştırıp aldım bizler için çok yeterli kargolama herşeyi ile müthiş
+- **5/5** (H** Y**, 2025-02-14): çok güzel bir ürün tavsiye ederim kurulumda çok zorlanmadım iyi ki varsın Philips ♥️
+- **5/5** (S** T**, 2025-04-25): Çok hızlı kargolama perşembe gece 1 de sipariş verdim cumartesi teslim aldım gelir gelmez çoğu kahvesini denedim harika hepsi birbirinden güzel kahve aşığı olan
+- **5/5** (A** E**, 2024-05-11): hızlı kargolandı, ilk başta çekirdek kahve olmadığı için çekilmiş kahve ile kullandık kahveleri çok güzel oldu daha sonra çekirdek kahve ile denediğimizde ilk k
+- **5/5** (Murat K., 2024-10-12): Almak için geç kaldığım bir ürün. Güzel paketleme yapılmıştı teşekkür ederim.
+- **5/5** (P** Y**, 2024-08-26): Temziliği kendi kendine yapıyor, kahve çekirdeklerini sessizce öğütüyor, istediğin kahveyi 2 dk da hazırlıyor daha ne isterim iyi ki almışım
+- **5/5** (S** T**, 2025-08-01): Ürünü alalı 10 ay oldu ve çok memnunun teslimat güzeldi teşekkür ederim
+- **5/5** (E** K**, 2024-12-14): "Kahve makinesi tam da beklediğim gibi! Hızlı kargo, sağlam paketleme ve sorunsuz bir alışveriş deneyimi için teşekkür ederim. Philips kalitesi ve satıcının öze
+- **5/5** (**** ****, 2024-05-27): ay guzel makine ya, evimin standardini yukseltti resmen. her gelene yapiyorum, her gun 1 bardak iciyorum en az
+- **5/5** (y** y**, 2025-04-21): ürün gayet güzel ve çok memnun kaldım kargolama özenli
+- **5/5** (**** ****, 2025-12-06): iyiki al.ışım dedirtti..Türkçeside var..Tavsiye ederim.
+- **5/5** (N** Y**, 2025-11-30): Çok iyi Türkçe dil olmasıda ekstra kolaylık araştırarak aldım fiyat olarak en uygun du
+- **5/5** (M** A** E**, 2025-06-30): Çok güzel bir ürün çok severek kullanıyorum kargo özenliydi hiçbir sorun yaşamadım
+- **5/5** (i** a**, 2025-03-03): cok memnunuz her gun minimum 1 kere kahve iciyorum cok karli bir urun
+- **5/5** (E** A**, 2024-11-13): Hem abime hem kendi evime aldım kargo özenli ve hızlıydı kesinlikle alınır kahve çeşidi ve lezzeti olsun gayet güzel makine 🤌🏻🤌🏻
+- **5/5** (N** Ü**, 2024-05-09): Harika bir ürün Türkçe menü süper olmuş kurulumu kullanımı çok kolay
+- **5/5** (**** ****, 2025-10-17): ürün çok başarılı!  kahve sıcaklığı, süt köpüğü, temizliği, kullanım kolaylığı, Türkçe dil desteği, malzeme kalitesi; 10 numara bir ürün olmuş, teşekkürler Phil
+- **5/5** (N** Y**, 2025-10-21): Sağlam bir şekilde elime ulaştı teşekkürler üründe hiçbir kusur yok güvenle alabilirsiniz
+- **5/5** (M** D**, 2025-05-14): İyi ki almışız. Ofis için almıştık. Şimdi tüm misafirlerimiz kahve içmeye geldik diyor
+- **5/5** (M** L**, 2024-11-12): urun cok uzel paketlenmisti. gayet guzel urun tavsiye ederim.
+- **5/5** (T** S**, 2024-05-02): yeni geldi kurulumu yaptım çok basit ve Türkçe dil seçeneği olması çok güzel denedikten sonra da tekrat yorum yaparım satıcı gayret güzel paket yapmış sorunsuz
+- **5/5** (**** ****, 2025-04-08): paketleme güzel hızlı kargo üründen memnunuz gayet güzel  tavsiye ederim.
+- **5/5** (E** D**, 2025-04-10): cok güzel pakatlenmişti satıcıya teşekkür ederim makinaya diyecek yok zaten almayı düsünen hiç tereddütsüz alsınnn türk kahvesi çekirdeğiyle denedik onunla bile
+- **5/5** (**** ****, 2025-07-16): Kargo sağlam geldi kahvelerimiz daha da güzelleşti teşekkür ederiz ☺️
+- **5/5** (B** S** t**, 2024-06-22): Mutfaktaki yerini aldı kahve içmeyenler bile kahve içer oldu. Kullanımı kolay Türkçe dil seçeneği olması çok iyi
+- **5/5** (S** Ö**, 2025-02-03): Paketleme çok güzel kısa sürede elimize ulaştı,Memnun kaldık teşekkürler..
+- **5/5** (Murat B., 2024-08-27): Kargo gayet hızlı geldi.Paketleme çok iyi herhangi bir hasar yok.Makina kurulumunu yaptım bu gecede inşallah ilk kahvemi içeceğim.Makina sorunsuz çalışıyor.Teşe
+- **5/5** (E** C**, 2025-02-09): Kendim için aldığım en güzel hediye, kesinlikle mutlu eden bir ürün🌸
+- **5/5** (Gizem Y. Ö., 2024-11-07): Geldiği gibi koştum kahve aldım süt aldım ve 4. Kahvemi içiyorum mükemmel mükemmel harika evde artık kahve bardağımla geziyorum eşim bu durumdan şikayetçi ama b
+- **5/5** (**** ****, 2025-05-28): Kahve sever olarak kesinlikle tavsiye ederim. Hızlı gönderim sağlam paket için de ayrıca teşekkürler
+- **5/5** (**** ****, 2025-09-15): Ürün kısa sürede elime ulaştı paketleme çok özenli teşekkürler 🩷
+- **5/5** (Ahmet K., 2024-12-10): çok hızlı ve sıkıntısız olarak elimize ulaştı çok teşekkür ederiz.
+- **5/5** (*** ***, 2025-03-14): Kasım ayında almıştım. Firma paketlemesi çok güzeldi. Sorunsuz bir şekilde aldım çok seviyorum. Ev konforunda keyifle içmek çok keyifli.
+- **5/5** (E** G**, 2025-09-25): Çok memnun kaldım özenli paketlenmiş ve kahvelerim tadı çok iyi
+- **5/5** (D** Ö**, 2025-04-27): Beklenti hasarsız ve özenli bir kargodur ürün güzel kargolanmış kısa sürede geldi teşekkür ler
+- **5/5** (T** G**, 2025-01-20): merhaba ; kargo dan sorunsuz teslim aldım. paketlemesi sağlamdı. severek kullanıyorum. Türkçe seçeneği mevcut.satıcı ya teşekkür ederim.
+- **5/5** (B** K**, 2024-10-13): Makineyi aldım alali dışarıda kahve içmiyorum iyi ki almışım
+- **5/5** (**** ****, 2024-12-05): Ürünüm sorunsuz bir şekilde teslim edildi. Gerçekten çok güzel bir ürün.
+- **5/5** (**** ****, 2025-02-17): Çok çok çok memnun kaldık gelir gelmez birçok çeşit kahve yaptık ve hepsi de çok güzeldi
+- **5/5** (Z** C**, 2025-05-10): çok güzel her çeşit kahveyi denedm beni mutlu etti Teşekkür ediyorum
+- **5/5** (Ş** K**, 2025-03-14): Çok güzel ürün sıcak ve soğuk denedim ikisini de çok güzel yapıyorum kargoda çok hızlıydı sipariş verdim ertesi gün geldi çok teşekkür ediyorum 💖
+- **4/5** (B** Y**, 2025-10-07): Ne zamandır istediğim bi üründü sonunda aldım ve çok beğendim hem soğuk hem sıcak seçeneği ile bir sürü kahve yapabiliyorsunuz harikaa
+- **5/5** (D** T**, 2026-01-14): Çok güzel çok  zevkli severek kullanıyorum ❤️ kargoda sağlam geldi teşekkürler 🙏
+- **4/5** (S** Ö**, 2024-12-12): Evde çok güzel kahveler yapıyoruz gerçekten çok memnun kaldık
+- **5/5** (N** T**, 2024-09-25): Sağlam  bir şekilde elime ulaştı teşekkür ederim çok beğendim tavsiye ederim
+- **5/5** (B** S**, 2024-05-13): Merveicerikleri tavsiyesi ile aldım , çok severek kullanıyorum, tüm bakım sorunlarıma da yanıt alıyorum
+- **5/5** (T** S**, 2025-05-20): uzun zamandır almak istiyordum iyi ki almışım çok memnunun gönül rahatlığıyla tavsiye ederim almak isteyen hiç düşünmeden alsın kargolama iyiydi sağlam şekilde
+- **5/5** (**** ****, 2025-02-19): gerçekten çok güzel teşekür ederim çok memnun kaldım bn
+- **5/5** (o** n**, 2024-05-16): çok beğendim. ayrıca Trendyol express açık ara en iyi kargo firması. teşekkürler.
+- **5/5** (Hülya U., 2024-05-15): Sorunsuz hızlı teslimat geldi makinemden çokkk memnunum harika kahveler yapıyorum soğuk sıcak 20 çeşit kahve yapıyorum
+- **5/5** (P** B**, 2025-07-11): Hızlı ve sorunsuz teslim edildi satıcıya ve kargocuya teşekkür ederim
+- **5/5** (E** İ**, 2024-07-26): aşırı hızlı geld. cihazın kalitesi zaten belli ama ben satıcının cihazi yollarkenki paletlemesine ve hızına bayildim. bol kazançlar
+- **5/5** (ş** k**, 2025-10-30): muhteşem bir ürün kullanımı çok kolay oğluma almıştık bende kendime düşünüyorum
+- **5/5** (S** D**, 2024-12-10): İlk kullanımda beni yorsa da bayıldım 😍 çok şık duruyor
+- **5/5** (H** a**, 2024-09-19): Kahve seven biri olarak gerçekten alınır her kahve çeşidini denedik hepsi ayrı bir lezzet mağazanın özenli ve hızlı kargolaması ayrıca çok memnun etti ürünü sor
+- **5/5** (G** B**, 2024-11-19): kesinlikle güvenilir alınabilir paketleme hepsi çok güzeldi kargo çok hızlı geldi
+- **5/5** (E** İ**, 2025-03-06): hesaplimagaza satıcısına teşekkür ederim elektirikli çeyiz eşyalarımı buradan aldım güvenilir sağlam paketleme kısa sürede elime  ulaştı kampanyayla uygun fiyat
+- **5/5** (N** B**, 2025-11-25): Kargom hemen geldi ve sağlam şekilde elime ulaştı beğenerek kullanıyorum teşekkürler
+- **5/5** (G** G**, 2024-10-31): Beklediğimden daha iyiydi kahve yapmak çok pratik ve lezzetli
+- **5/5** (**** ****, 2025-07-04): Orijinal ürün indirimde aldım satıcı da gayet özenle paketlemiş kargo ile hiçbir sıkıntı yaşamadım
+- **5/5** (Tuba D., 2024-10-08): Satıcıya çok teşekkür ederim güvenilir satıcı paketlemesi çok iyi sağlam geldi
+- **5/5** (**** ****, 2024-09-27): Kargo çok hızlı ve paketlenmesi çok güzel ürün de harika
+- **5/5** (G** S**, 2024-10-24): Çok güzel paketleme olmuş teşekkür ederim çok memnunum
+- **5/5** (Z** Ş**, 2025-02-28): Üründen çok memnunum. Herkesin almasını tavsiye ederim.
+- **5/5** (A** E**, 2025-03-16): Bir süre kullanıp öyle yorum yapmak istedim, bayıldık!!! çabuk gel de, çok güzel paketlenmişti, bütün parçaları eksiksiz ve çalışır durumda. Çok memnun kaldık,
+- **5/5** (fatih m., 2024-07-06): Kargo paketleme harika ürünü kullandım iyi çalışıyor tavsiye ederim kargom 3 günde geldi çok temiz ve sağlam bir şekilde
+- **5/5** (**** ****, 2025-12-23): biz çok beğendik harika bir ürün hiç tereddüt etmeden alın derim satıcıya teşekkür ederiz.
+- **5/5** (H** K**, 2025-07-12): Makinemle geldiğinden beri aşk yaşıyorum.Ozellikleri çok iyi.Her türlü kahve ihtiyacını gideriyor.Fiyatı da güzel.Kullanımı pratik.
+- **5/5** (G** Ö**, 2025-05-16): oldukça güzel ve kullanımı çok pratik bir makine. hızlı kargo sorunsuz teslimat.
+- **5/5** (Y** m** D**, 2024-11-17): Ürün sorunsuz bir şekilde geldi paketleme için teşekkür ederim kargosu da çok hızlıydı
+- **5/5** (A** D**, 2025-05-31): Kahveyi çok severim ama bu makinayı alınca daha çok seveceğim bilmiyordum mükemmel herkese tavsiye ederim. Teşekkürler ,♥️♥️♥️👏👏👏
+- **5/5** (A** G**, 2024-12-08): Kargolaması güzeldi, sorunsuz geldi. Kullanmaya başladığımızdan beri hergün kahve yaptık. Kesinlikle almak istiyenler varsa düşünmeden alabilirsiniz.
+- **5/5** (U** K**, 2024-04-27): Urun cok kullanıslı turkce menu olmasıda ayrıca guzel olmuş
+- **5/5** (A** M**, 2024-09-19): Mükemmel bir makine, kendini temizleme özelliği çok iyi.
+- **5/5** (Beyza L., 2024-09-04): Sorunsuz bir şekilde elime ulaştı satıcıya özeninden dolayı teşekkür ederim. 2 gündür kullanıyorum çok memnunum.
+- **5/5** (S** A**, 2025-11-09): Oncelikle kargolama ve hız için 5 yıldız, cumartesi sabahı sipariş verdim pazar öğlen bizdeydi.Kullanimi çok basit şuana kadar 4 ayrı kahve çeşidi denedik hepsi
+- **5/5** (Ş** T**, 2025-07-26): Bizim beklentilerimizi karsilayan bir urun. Saglam sekilde geldi. Aylardir kullaniyoruz
+- **5/5** (T** G**, 2024-11-10): cok guzel kahveler yapıyoruz cok bdgendık ıyıkı almısım satıcıya mükemmel  ürünu kendi kolısının haricinde Baska kolı ye koymuş tsk ederım bence tereddütsüz  al
+- **5/5** (Sezen G., 2025-10-09): Çok güzel paketlenmişti çok teşekkür ederim çok hızlı sorunsuz elime ulaştı videoları izleyerek zaten makine otomatik yönlendiriyor kurulumunu yaptım keşke daha
+- **5/5** (İ** Z** Ş**, 2025-05-05): Sapasağlam geldi. Çeyizim için aldım çalışıyor mu diye baktım tekrar kutuya koydum. Teşekkürler.
+- **5/5** (E** K** u**, 2025-03-18): Yorumlara baz alarak almıştım , yanılmadım iyi ki de almışız harika bir paketleme ve sorunsuz teslim teşekkürler oruç dolayısı ile henüz deneme şansı bulamadım
+- **5/5** (Özlem K., 2024-05-14): Kargom hızlı geldi çok güzel beğendim kahvenin sıcaklığı gayet güzel
+- **5/5** (s** e**, 2024-12-23): ürün elimize eziksiz çiziksiz sağlam bı şekilde ulasti paketleme kargolama işini güzel yapmışlar sağından solundan destekleyerek çift kutuya koyup göndermişler.
+- **5/5** (A** Y** O**, 2024-05-20): Sağlam geldi mükemmel bir makine çeşit çeşit kahveler hazırlıyoruz dışarıdaki kahveler gibi oluyor iyi ki almışım
+- **5/5** (g** ö**, 2025-03-01): Yeni aldım kahve seçeneği fazla olması çok güzel istediğiniz şekilde kıvamını ayarlayabiliyorsunuz temizliği rahat kahve sıcaklığına gelince sıcaklığı bildiğini
+- **5/5** (**** ****, 2025-03-18): çok memnun kaldık yegenimize düğün hediyesi aldık
+- **5/5** (**** ****, 2025-10-22): Gayet güzel hızlı ve sorunsuz teslim edildi teşekkür ederim
+- **5/5** (K** y**, 2026-01-19): satıcı çok ilgili sorunsuz alışveriş oldu teşekkürler.patpatlı karton kutuda sağlam geldi.güvenli alışveriş oldu.Tavsiye edrim.
+- **5/5** (**** ****, 2025-04-15): Evimde çeşit çeşit kahve içme lüksü harika.. Kargo ertesi gün geldi, çok iyi paketlenmişti . teşekkürler..
+- **5/5** (h** e**, 2025-05-09): cok iyi bi makina.kurulumu kolay.kahve cekirdeginiz iyiyse kahve muhtesem
+- **5/5** (Z** T**, 2025-05-08): Çok güzel güzel kargolanmış şekilde geldi severek kullanıyoruz 🙏🏻🥰
+- **5/5** (İ** N** Ç**, 2025-04-30): Gayet güzel ve lezzetli kahveler yapıyor biz inanılmaz memnunuz
+- **5/5** (M** U**, 2024-05-25): tek kelimeyle mükemmel bayıldım iyiki aldım teşekkürler media markette 25bindi daha uyguna geldi🙃ayrıca çok hızlı ulaştı satıcıya da teşekkürler
+- **5/5** (G** G**, 2026-01-06): Sorunsuz geldi satıcıya teşekkürler denedik çok güzel iyiki almışım dediğim bir makina tavsiye ediyorum hızlı kargo
+- **5/5** (Ahmet A., 2025-02-15): Philips’e teşekkürler dışarda 150 tl vermekten kurtardı beni ve süper tat süper bi makine
+- **5/5** (Y** Ç** Y**, 2024-07-03): gayet güzel kızım hastası oldu keyifle kahveleri içiyoruz herşeyiyle mükemmel
+- **5/5** (İ** M**, 2024-12-27): makina muhteşem. herşeyi tam otomatik. severek kahve yapıp içiyoruz. iyiki aldım🙂
+- **5/5** (H** S**, 2025-11-14): Harika bir ürün herkese tavsiye ederim. Kargo çok hızlıydı.Ürün kendi kutusunda kapalı ve sorunsuz elime ulaştı.Birkaç çeşit kahve yaptık denemek için süperdi.
+- **5/5** (Hülya Ş., 2024-12-18): Muhteşem güzel kızımın çeyizi için aldım
+- **5/5** (Adem Ş., 2024-05-13): Ürün gerçekten işinin hakkını veren bir ürün. En önemli özelliğide bu serideki Türkçe dil desteği. Kargolama ve hızda pek iyiydi. Teşekkürler.
+- **5/5** (A** Ö**, 2024-12-17): çok tereddüt ederek almıştım ama çok memnun kaldım makinadan 1 aydır arastirma yaptım bu model bu makina 10 numara diyebilirim kargo paketleme mükemmel şekilde
+- **5/5** (**** ****, 2024-11-12): çok iyi ve korunaklı şekilde elime ililasti 2. günde teslim edildi teşekkürler
+- **5/5** (E** T**, 2025-10-12): Çok güzel bir paketleme ürün de aynı şekilde çok güzel
+- **5/5** (**** ****, 2025-11-22): Çok iyi çok memnunum çekirdek kahve olarak tchibo gold kullanıyorum içimi çok rahat
+- **5/5** (R** A**, 2024-04-23): Son çıkan model olduğu için aldım. Çok beğendim herkese tavsiye ediyorum.
+- **5/5** (İ** Ç**, 2025-09-15): Çok iyi kargolama ve hızlı teslimat için çok teşekkür ederim ürün şöylenecek  tek şey  harika  iyiki almıştım
+- **5/5** (H** e** Y**, 2024-05-16): Çok güzel makine çok memnunum kesinlikle tavsiye ediyorum
+- **5/5** (F** İ**, 2025-04-06): paketlemesi çok korunaklı idi teşekkürler çok memnunum iyi ki almışım çocuklara da süt köpüğü yapıyoruz aile boyu kullanıyoruz
+- **5/5** (M** K**, 2024-05-08): Bütün yıldızlar bu kahve makınasına harıka çok beğendım
+- **5/5** (H** E**, 2025-12-02): Fiyatı uygunken almıştım çocuklar çok sevdi severek kullanıyorlar gayet kullanışlı sıcak ve soğuk olması mükemmel düşünmeden alabilirsiniz
+- **5/5** (E** Ö**, 2025-03-13): Makina çok güzel Türkçe dil desteği vs.kullanışlı.Firmaya gelince akşam sipariş verdik ertesi gün evdeydi çok hızlılar ve paketleme oldukça özenli yapılmış teşe
+- **5/5** (E** Ş**, 2024-05-20): Ürün beklediğim gibi geldi.  Herkese tavsiye ederim.  Sağlam paketlenmişti. Keyifle Kahve yapmak buna derim. Digital ekran ayrı kolaylık.
+- **5/5** (H** O**, 2024-11-08): Harika paketlenmiş. Kahve yapmayı sabırsızlıkla bekliyorum. Dün sipariş ettim bugün geldi.
+- **4/5** (**** ****, 2024-12-08): Ürün iyi paketlenmiş geldi ürüdende oldukça memnunum👌😊
+- **5/5** (n** h**, 2025-10-12): ben sevdim uzun zamandir duşünüyordum almayi. tesekur ederim paketleme guzeldi
+- **5/5** (**** ****, 2024-11-29): Tertemiz,çok iyi paketlenmiş şekilde geldi.Satıcıya sonsuz teşekkür ediyorum 🙏Türkçe dil seçeneği olması çok iyi.Hakkını vererek kullanıyoruz☺️Kahve severlere
+- **5/5** (F** C**, 2025-09-25): ürün harika kutusu çok korunaklı aynı gün kargoya verildi teşekkürler
+- **5/5** (Büşra i., 2024-10-03): Kargo özenle paketlenmiş tek kelime ile süpersiniz çok istediğim bir makinaydı almak için düşünmeyin hiçbir sorun yok tek kelime ile mükemmel mükemmel
+- **5/5** (N** Ö**, 2024-06-22): Çok kahve tüketen biriyseniz muhakkak alınmalı malum dışarıdaki kahve fiyatları aldı başını gitti. Kargolama hızlı ve paketlemesi çok iyiydi ben indirimden çok
+- **5/5** (S** K**, 2024-05-15): Ürün gerçekten çok güzel Türkçe olması kullanim açısından büyük rahatlık almayı düşünenlere tavsiye edebilirim.
+- **5/5** (S** Ö**, 2025-04-10): Hızlı kargolama, paketlemesi çok iyi, ikinci bir paketin içinde orijinal ambalajyla gönderim sağlanmış, kahve tadı çok iyi, gayet başarılı bir, bu üründen çok m

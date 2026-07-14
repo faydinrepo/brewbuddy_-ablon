@@ -76,3 +76,6 @@ _clean_backup_*/
 # Temp secret payload files (never commit)
 *_secret.json
 secret_payload.json
+
+# Scratch files
+scratch/
