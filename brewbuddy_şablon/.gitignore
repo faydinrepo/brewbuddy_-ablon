@@ -43,6 +43,8 @@ backend-debug.log
 **/vectordb/
 **/vectordb_backup*/
 **/chroma.sqlite3
+index/
+*.pdf
 
 # IDE / OS
 .vscode/
