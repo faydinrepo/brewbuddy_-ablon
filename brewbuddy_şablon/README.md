@@ -28,6 +28,24 @@ pip install -r requirements.txt
 copy .env.example .env      # Ferhat'ın verdiği geçici key'i .env'e yapıştır
 ```
 
+## Çalıştırma Akışı
+
+Projeyi sıfırdan çalıştırmak veya verileri güncellemek için sırasıyla aşağıdaki adımları izleyin:
+
+1. **Veri Toplama (Scraping):** Sitedeki ve kılavuzdaki en güncel verileri çeker.
+   ```powershell
+   python scrape.py
+   ```
+2. **Vektör İndeksleme (Ingestion):** Çekilen verileri böler, embed eder ve kalıcı FAISS indeksini oluşturur.
+   ```powershell
+   python ingest.py
+   ```
+3. **API Sunucusunu Başlatma (Serve):** Sorgulama servisini ayağa kaldırır.
+   ```powershell
+   uvicorn api:app --reload
+   ```
+
+
 ## Veri (kurgu — istersen genişlet)
 
 Bilgi tabanının tamamı `data/*.md` — hepsi tek RAG chain'e girer:
