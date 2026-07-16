@@ -35,27 +35,16 @@ def safe_load_faiss(index_dir, embeddings):
 
 
 @lru_cache(maxsize=1)
-def _chain():
-    """RAG zincirini ilk çağrıda bir kez kur (lazy, tek sefer)."""
-    embeddings = GoogleGenerativeAIEmbeddings(model=EMBED_MODEL)
-    
+def get_vector_store():
+    """
+    FAISS indeksini diskten yükleyip hafızada cache'ler.
+    Bu sayede her sorguda diske gitme maliyeti engellenir.
+    """
     if not INDEX_DIR.exists():
         raise RuntimeError("index yok — önce: python ingest.py")
-        
+    embeddings = GoogleGenerativeAIEmbeddings(model=EMBED_MODEL)
     print("Kalıcı FAISS indeksi diskten yükleniyor...")
-    store = safe_load_faiss(INDEX_DIR, embeddings)
-        
-    model = ChatGoogleGenerativeAI(model=LLM_MODEL)
-    return (
-        {
-            "context": itemgetter("question") | store.as_retriever(),
-            "question": itemgetter("question"),
-            "gecmis": itemgetter("gecmis")
-        }
-        | PROMPT
-        | model
-        | StrOutputParser()
-    )
+    return safe_load_faiss(INDEX_DIR, embeddings)
 
 
 def format_gecmis(gecmis):
@@ -68,9 +57,33 @@ def format_gecmis(gecmis):
     return "\n".join(lines)
 
 
-def answer(soru, gecmis=None):
+def answer(soru, gecmis=None, kaynak=None):
+    """
+    Soruyu RAG zincirine besleyerek yanıtlar. 
+    Gerektiğinde 'kaynak' filtresi uygular.
+    """
     gecmis_str = format_gecmis(gecmis)
-    return _chain().invoke({"question": soru, "gecmis": gecmis_str})
+    store = get_vector_store()
+    
+    # Eğer kaynak filtresi belirtilmişse search_kwargs içine ekliyoruz
+    search_kwargs = {}
+    if kaynak:
+        search_kwargs["filter"] = {"kaynak": kaynak}
+        
+    retriever = store.as_retriever(search_kwargs=search_kwargs)
+    model = ChatGoogleGenerativeAI(model=LLM_MODEL)
+    
+    chain = (
+        {
+            "context": itemgetter("question") | retriever,
+            "question": itemgetter("question"),
+            "gecmis": itemgetter("gecmis")
+        }
+        | PROMPT
+        | model
+        | StrOutputParser()
+    )
+    return chain.invoke({"question": soru, "gecmis": gecmis_str})
 
 
 if __name__ == "__main__":

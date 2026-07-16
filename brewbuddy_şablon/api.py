@@ -13,6 +13,7 @@ SESSIONS: dict[str, dict] = {}
 class ChatIn(BaseModel):
     soru: str
     session_id: str | None = None
+    kaynak: str | None = None
 
 
 class ResetIn(BaseModel):
@@ -37,7 +38,7 @@ def chat(body: ChatIn):
     gecmis = session["gecmis"]
     
     # Cevabı geçmişi de göndererek üretiyoruz
-    cevap = answer(body.soru, gecmis=gecmis)
+    cevap = answer(body.soru, gecmis=gecmis, kaynak=body.kaynak)
     
     # Bu turdaki soru-cevap ikilisini geçmişe kaydediyoruz
     gecmis.append((body.soru, cevap))
