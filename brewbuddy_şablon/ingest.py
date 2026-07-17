@@ -2,7 +2,7 @@ from pathlib import Path
 import tempfile
 import shutil
 import os
-from config import EMBED_MODEL
+from config import EMBED_MODEL, CHUNK_SIZE, CHUNK_OVERLAP
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
@@ -67,8 +67,8 @@ def main():
         return
 
     # 2. Belgeleri parçalara ayırma (chunking)
-    print("Belgeler parçalara bölünüyor...")
-    parcalar = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50).split_documents(docs)
+    print(f"Belgeler parçalara bölünüyor (Boyut: {CHUNK_SIZE}, Overlap: {CHUNK_OVERLAP})...")
+    parcalar = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP).split_documents(docs)
     print(f"Toplam {len(parcalar)} adet parça oluşturuldu.")
 
     # 3. Embedding oluşturma ve FAISS vektör tabanına kaydetme
