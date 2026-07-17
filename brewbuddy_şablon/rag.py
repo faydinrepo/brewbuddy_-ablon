@@ -9,7 +9,7 @@ from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGener
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
-from langchain_core.runnables import RunnablePassthrough
+from langchain_core.runnables import RunnableParallel
 
 # Veri klasörünün mutlak yolu (scriptin yanı — çalışılan dizinden bağımsız)
 DATA_DIR = Path(__file__).parent / "data"
@@ -47,6 +47,11 @@ def get_vector_store():
     return safe_load_faiss(INDEX_DIR, embeddings)
 
 
+def format_docs(docs):
+    """Doküman listesini tek bir metin halinde birleştirir."""
+    return "\n\n".join(doc.page_content for doc in docs)
+
+
 def format_gecmis(gecmis):
     if not gecmis:
         return ""
@@ -59,7 +64,7 @@ def format_gecmis(gecmis):
 
 def answer(soru, gecmis=None, kaynak=None):
     """
-    Soruyu RAG zincirine besleyerek yanıtlar. 
+    Soruyu RAG zincirine besleyerek yanıtlar ve kaynak gösterimini (citation) döner.
     Gerektiğinde 'kaynak' filtresi uygular.
     """
     gecmis_str = format_gecmis(gecmis)
@@ -73,17 +78,44 @@ def answer(soru, gecmis=None, kaynak=None):
     retriever = store.as_retriever(search_kwargs=search_kwargs)
     model = ChatGoogleGenerativeAI(model=LLM_MODEL)
     
-    chain = (
-        {
-            "context": itemgetter("question") | retriever,
-            "question": itemgetter("question"),
-            "gecmis": itemgetter("gecmis")
-        }
-        | PROMPT
-        | model
-        | StrOutputParser()
+    # LCEL Paralel Zincir (T11)
+    setup_and_retrieval = RunnableParallel(
+        context=itemgetter("question") | retriever,
+        question=itemgetter("question"),
+        gecmis=itemgetter("gecmis")
     )
-    return chain.invoke({"question": soru, "gecmis": gecmis_str})
+    
+    prompt_input = {
+        "context": lambda x: format_docs(x["context"]),
+        "question": itemgetter("question"),
+        "gecmis": itemgetter("gecmis")
+    }
+    chain = (
+        setup_and_retrieval
+        | {
+            "cevap": prompt_input | PROMPT | model | StrOutputParser(),
+            "docs": itemgetter("context")
+        }
+    )
+    
+    res = chain.invoke({"question": soru, "gecmis": gecmis_str})
+    
+    # Kaynakları biçimlendirme (T11)
+    kaynaklar = []
+    # Kabul Kriteri: Eğer cevapta "bu bilgi elimde yok" ifadesi geçiyorsa, alakasız kaynak listesi gösterilmez.
+    cevap_temiz = res["cevap"].strip().lower()
+    if "bu bilgi elimde yok" not in cevap_temiz:
+        for doc in res["docs"]:
+            k_adi = doc.metadata.get("kaynak", "bilinmiyor")
+            parca = doc.page_content[:80] + "..." if len(doc.page_content) > 80 else doc.page_content
+            item = {"kaynak": k_adi, "parca": parca}
+            if item not in kaynaklar:
+                kaynaklar.append(item)
+            
+    return {
+        "cevap": res["cevap"],
+        "kaynaklar": kaynaklar
+    }
 
 
 if __name__ == "__main__":

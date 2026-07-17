@@ -23,7 +23,13 @@ while True:
         print("Program sonlandırılıyor...")
         break
     
-    cevap = answer(soru, gecmis=gecmis)
+    res = answer(soru, gecmis=gecmis)
+    cevap = res["cevap"]
     gecmis.append((soru, cevap))
     
-    print(f"Cevap: {cevap}\n")
+    print(f"Cevap: {cevap}")
+    if res.get("kaynaklar"):
+        print("Kaynaklar:")
+        for k in res["kaynaklar"]:
+            print(f"  — kaynak: {k['kaynak']}")
+    print()

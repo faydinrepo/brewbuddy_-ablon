@@ -38,7 +38,9 @@ def chat(body: ChatIn):
     gecmis = session["gecmis"]
     
     # Cevabı geçmişi de göndererek üretiyoruz
-    cevap = answer(body.soru, gecmis=gecmis, kaynak=body.kaynak)
+    res = answer(body.soru, gecmis=gecmis, kaynak=body.kaynak)
+    cevap = res["cevap"]
+    kaynaklar = res["kaynaklar"]
     
     # Bu turdaki soru-cevap ikilisini geçmişe kaydediyoruz
     gecmis.append((body.soru, cevap))
@@ -48,8 +50,8 @@ def chat(body: ChatIn):
     if len(gecmis) > 5:
         gecmis.pop(0)
         
-    # Hem cevabı hem de session_id'yi geri döndürüyoruz
-    return {"cevap": cevap, "session_id": sid}
+    # Hem cevabı, session_id'yi hem de kaynakları geri döndürüyoruz
+    return {"cevap": cevap, "session_id": sid, "kaynaklar": kaynaklar}
 
 
 @app.post("/reset")
