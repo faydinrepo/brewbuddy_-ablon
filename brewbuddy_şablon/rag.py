@@ -70,12 +70,17 @@ def answer(soru, gecmis=None, kaynak=None):
     gecmis_str = format_gecmis(gecmis)
     store = get_vector_store()
     
-    # Eğer kaynak filtresi belirtilmişse search_kwargs içine ekliyoruz
-    search_kwargs = {}
-    if kaynak:
-        search_kwargs["filter"] = {"kaynak": kaynak}
-        
-    retriever = store.as_retriever(search_kwargs=search_kwargs)
+    # T13 MMR Konfigürasyonu: Sadece kaynak yorumlar olduğunda MMR açıyoruz
+    if kaynak == "yorumlar":
+        retriever = store.as_retriever(
+            search_type="mmr",
+            search_kwargs={"k": 4, "fetch_k": 20, "filter": {"kaynak": "yorumlar"}}
+        )
+    else:
+        search_kwargs = {}
+        if kaynak:
+            search_kwargs["filter"] = {"kaynak": kaynak}
+        retriever = store.as_retriever(search_type="similarity", search_kwargs=search_kwargs)
     model = ChatGoogleGenerativeAI(model=LLM_MODEL)
     
     # LCEL Paralel Zincir (T11)
