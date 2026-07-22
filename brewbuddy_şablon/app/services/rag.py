@@ -55,64 +55,70 @@ def format_gecmis(gecmis):
 async def answer(soru, store, gecmis=None, kaynak=None):
     """
     Soruyu RAG zincirine besleyerek yanıtlar ve kaynak gösterimini (citation) döner.
-    Gerektiğinde 'kaynak' filtresi uygular.
+    Gerektiğinde 'kaynak' filtresi uygular. Fallback desteği içerir.
     """
-    gecmis_str = format_gecmis(gecmis)
-    
-    # T13 MMR Konfigürasyonu: Sadece kaynak yorumlar olduğunda MMR açıyoruz
-    if kaynak == "yorumlar":
-        retriever = store.as_retriever(
-            search_type="mmr",
-            search_kwargs={"k": 4, "fetch_k": 20, "filter": {"kaynak": "yorumlar"}}
+    try:
+        gecmis_str = format_gecmis(gecmis)
+        
+        # T13 MMR Konfigürasyonu: Sadece kaynak yorumlar olduğunda MMR açıyoruz
+        if kaynak == "yorumlar":
+            retriever = store.as_retriever(
+                search_type="mmr",
+                search_kwargs={"k": 4, "fetch_k": 20, "filter": {"kaynak": "yorumlar"}}
+            )
+        else:
+            search_kwargs = {}
+            if kaynak:
+                search_kwargs["filter"] = {"kaynak": kaynak}
+            retriever = store.as_retriever(search_type="similarity", search_kwargs=search_kwargs)
+        model = ChatGoogleGenerativeAI(model=settings.llm_model)
+        
+        # LCEL Paralel Zincir (T11)
+        setup_and_retrieval = RunnableParallel(
+            context=itemgetter("question") | retriever,
+            question=itemgetter("question"),
+            gecmis=itemgetter("gecmis")
         )
-    else:
-        search_kwargs = {}
-        if kaynak:
-            search_kwargs["filter"] = {"kaynak": kaynak}
-        retriever = store.as_retriever(search_type="similarity", search_kwargs=search_kwargs)
-    model = ChatGoogleGenerativeAI(model=settings.llm_model)
-    
-    # LCEL Paralel Zincir (T11)
-    setup_and_retrieval = RunnableParallel(
-        context=itemgetter("question") | retriever,
-        question=itemgetter("question"),
-        gecmis=itemgetter("gecmis")
-    )
-    
-    prompt_input = {
-        "context": lambda x: format_docs(x["context"]),
-        "question": itemgetter("question"),
-        "gecmis": itemgetter("gecmis")
-    }
-    chain = (
-        setup_and_retrieval
-        | {
-            "cevap": prompt_input | PROMPT | model | StrOutputParser(),
-            "docs": itemgetter("context")
+        
+        prompt_input = {
+            "context": lambda x: format_docs(x["context"]),
+            "question": itemgetter("question"),
+            "gecmis": itemgetter("gecmis")
         }
-    )
-    
-    res = await asyncio.wait_for(
-        chain.ainvoke({"question": soru, "gecmis": gecmis_str}),
-        timeout=settings.llm_timeout_sn
-    )
-    
-    # Kaynakları biçimlendirme (T11)
-    kaynaklar = []
-    # Kabul Kriteri: Eğer cevapta "bu bilgi elimde yok" ifadesi geçiyorsa, alakasız kaynak listesi gösterilmez.
-    cevap_temiz = res["cevap"].strip().lower()
-    if "bu bilgi elimde yok" not in cevap_temiz:
-        for doc in res["docs"]:
-            k_adi = doc.metadata.get("kaynak", "bilinmiyor")
-            parca = doc.page_content[:80] + "..." if len(doc.page_content) > 80 else doc.page_content
-            item = {"kaynak": k_adi, "parca": parca}
-            if item not in kaynaklar:
-                kaynaklar.append(item)
-            
-    return {
-        "cevap": res["cevap"],
-        "kaynaklar": kaynaklar
-    }
+        chain = (
+            setup_and_retrieval
+            | {
+                "cevap": prompt_input | PROMPT | model | StrOutputParser(),
+                "docs": itemgetter("context")
+            }
+        )
+        
+        res = await asyncio.wait_for(
+            chain.ainvoke({"question": soru, "gecmis": gecmis_str}),
+            timeout=settings.llm_timeout_sn
+        )
+        
+        # Kaynakları biçimlendirme (T11)
+        kaynaklar = []
+        cevap_temiz = res["cevap"].strip().lower()
+        if "bu bilgi elimde yok" not in cevap_temiz:
+            for doc in res["docs"]:
+                k_adi = doc.metadata.get("kaynak", "bilinmiyor")
+                parca = doc.page_content[:80] + "..." if len(doc.page_content) > 80 else doc.page_content
+                item = {"kaynak": k_adi, "parca": parca}
+                if item not in kaynaklar:
+                    kaynaklar.append(item)
+                
+        return {
+            "cevap": res["cevap"],
+            "kaynaklar": kaynaklar
+        }
+    except Exception:
+        # Fallback Gate: Yapay zeka veya bağlantı hatasında 500 vermeden güvenli yanıt döner
+        return {
+            "cevap": "Üzgünüm, yanıt üretilirken bir sorun oluştu.",
+            "kaynaklar": []
+        }
 
 
 if __name__ == "__main__":
