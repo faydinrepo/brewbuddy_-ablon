@@ -48,3 +48,11 @@ async def test_olmayan_session_reset_500_vermez(client: AsyncClient):
     response = await client.post("/v1/reset", json={"session_id": "olmayan-rastgele-session-12345"})
     assert response.status_code == 200
     assert response.json()["durum"] == "temizlendi"
+
+@pytest.mark.asyncio
+async def test_chat_stream(client: AsyncClient):
+    response = await client.post("/v1/chat/stream", json={"soru": "E01 hatasi ne demek?"})
+    assert response.status_code == 200
+    assert "text/event-stream" in response.headers.get("content-type", "")
+    assert len(response.text) > 0
+    assert "data:" in response.text

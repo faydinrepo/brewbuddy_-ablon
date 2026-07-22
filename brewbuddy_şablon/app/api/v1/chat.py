@@ -1,8 +1,10 @@
+import json
 import uuid
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
-from app.services.rag import answer
+from app.services.rag import answer, answer_stream
 from app.db import repository
 from app.schemas.chat import ChatIn, ResetIn, ChatOut
 
@@ -28,6 +30,26 @@ async def chat(body: ChatIn, request: Request, db: AsyncSession = Depends(get_db
     
     # Hem cevabı, session_id'yi hem de kaynakları geri döndürüyoruz
     return ChatOut(cevap=cevap, session_id=sid, kaynaklar=kaynaklar)
+
+@router.post("/chat/stream")
+async def chat_stream(body: ChatIn, request: Request, db: AsyncSession = Depends(get_db)):
+    sid = body.session_id or str(uuid.uuid4())
+    await repository.ttl_uygula(db, sid)
+    gecmis = await repository.gecmis_getir(db, sid)
+    
+    async def event_generator():
+        async for chunk, final_result in answer_stream(body.soru, request.app.state.store, gecmis=gecmis, kaynak=body.kaynak):
+            if chunk is not None:
+                payload = json.dumps({"token": chunk, "session_id": sid}, ensure_ascii=False)
+                yield f"data: {payload}\n\n"
+            elif final_result is not None:
+                full_text, kaynaklar = final_result
+                # Akış tamamlandığında veritabanına tam yanıt yazılıyor
+                await repository.tur_ekle(db, sid, body.soru, full_text)
+                payload = json.dumps({"session_id": sid, "kaynaklar": kaynaklar, "done": True}, ensure_ascii=False)
+                yield f"data: {payload}\n\n"
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 @router.post("/reset")
 async def reset(body: ResetIn, db: AsyncSession = Depends(get_db)):

@@ -121,6 +121,52 @@ async def answer(soru, store, gecmis=None, kaynak=None):
         }
 
 
+async def answer_stream(soru, store, gecmis=None, kaynak=None):
+    """
+    Soruyu RAG zincirine besleyerek akış (streaming) yanıtı üretir (astream).
+    """
+    try:
+        gecmis_str = format_gecmis(gecmis)
+        
+        if kaynak == "yorumlar":
+            retriever = store.as_retriever(
+                search_type="mmr",
+                search_kwargs={"k": 4, "fetch_k": 20, "filter": {"kaynak": "yorumlar"}}
+            )
+        else:
+            search_kwargs = {}
+            if kaynak:
+                search_kwargs["filter"] = {"kaynak": kaynak}
+            retriever = store.as_retriever(search_type="similarity", search_kwargs=search_kwargs)
+            
+        model = ChatGoogleGenerativeAI(model=settings.llm_model)
+        
+        # Dokümanları çekiyoruz
+        docs = await retriever.ainvoke(soru)
+        context_str = format_docs(docs)
+        
+        chain = PROMPT | model | StrOutputParser()
+        
+        full_text = ""
+        async for chunk in chain.astream({"context": context_str, "question": soru, "gecmis": gecmis_str}):
+            full_text += chunk
+            yield chunk, None
+            
+        kaynaklar = []
+        cevap_temiz = full_text.strip().lower()
+        if "bu bilgi elimde yok" not in cevap_temiz:
+            for doc in docs:
+                k_adi = doc.metadata.get("kaynak", "bilinmiyor")
+                parca = doc.page_content[:80] + "..." if len(doc.page_content) > 80 else doc.page_content
+                item = {"kaynak": k_adi, "parca": parca}
+                if item not in kaynaklar:
+                    kaynaklar.append(item)
+                    
+        yield None, (full_text, kaynaklar)
+    except Exception:
+        yield None, ("Üzgünüm, yanıt üretilirken bir sorun oluştu.", [])
+
+
 if __name__ == "__main__":
     # verify: bu çıktıları elle kontrol et
     print(answer("E01 hatası ne demek?"))          # -> su haznesi boş
