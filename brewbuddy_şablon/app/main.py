@@ -13,7 +13,9 @@ async def lifespan(app: FastAPI):
     embeddings = GoogleGenerativeAIEmbeddings(model=settings.embed_model)
     app.state.store = safe_load_faiss(INDEX_DIR, embeddings)
     yield
-    # Shutdown: No resources to cleanup for now
+    # Shutdown: Dispose database engine connection pool
+    from app.db.session import engine
+    await engine.dispose()
 
 app = FastAPI(lifespan=lifespan)
 
