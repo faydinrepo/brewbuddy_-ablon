@@ -1,6 +1,6 @@
 from pathlib import Path
 import datetime
-from app.core.config import CHUNK_SIZE, CHUNK_OVERLAP
+from app.core.config import settings
 from app.services.rag import get_vector_store
 
 # Arama algoritması seçimi: "similarity" veya "mmr"
@@ -71,7 +71,7 @@ def main():
         log_dosyasi.write_text(tablo_basligi, encoding="utf-8")
         
     tarih = datetime.date.today().isoformat()
-    yeni_satir = f"| {tarih} | {CHUNK_SIZE} | {CHUNK_OVERLAP} | {k_degeri} | {RETRIEVER_TYPE} | {skor_str} | baseline |\n"
+    yeni_satir = f"| {tarih} | {settings.chunk_size} | {settings.chunk_overlap} | {k_degeri} | {RETRIEVER_TYPE} | {skor_str} | baseline |\n"
     
     # Dosyaya yeni satırı ekliyoruz (append)
     with open(log_dosyasi, "a", encoding="utf-8") as f:

@@ -1,13 +1,22 @@
 """Kilitli stack ayarları. .env'i yükler, model adını sabitler."""
-from dotenv import load_dotenv
+import os
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv()  # .env -> GOOGLE_API_KEY
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-LLM_MODEL = "gemini-3.1-flash-lite"            # KİLİTLİ — değiştirme
-EMBED_MODEL = "models/gemini-embedding-001"    # KİLİTLİ — değiştirme
+    google_api_key: str                       # zorunlu — yoksa açılışta patla
+    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/brewbuddy"
+    llm_model: str = "gemini-3.1-flash-lite"          # KİLİTLİ
+    embed_model: str = "models/gemini-embedding-001"  # KİLİTLİ
+    chunk_size: int = 500
+    chunk_overlap: int = 50
+    session_ttl_sn: int = 1800                # T18 TTL
+    max_history: int = 5                       # T18 max tur
+    soru_max_len: int = 2000                   # T18 input guard
+    llm_timeout_sn: int = 30                   # T16 timeout
 
-# Metin parçalama parametreleri (T12 Değerlendirme Deneyleri için)
-CHUNK_SIZE = 500
-CHUNK_OVERLAP = 50
+settings = Settings()
 
-
+# LangChain'in os.environ üzerinden key'e erişebilmesi için eşitleme yapıyoruz
+os.environ["GOOGLE_API_KEY"] = settings.google_api_key

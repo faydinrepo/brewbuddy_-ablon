@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import shutil
 import os
-from app.core.config import LLM_MODEL, EMBED_MODEL
+from app.core.config import settings
 from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import ChatPromptTemplate
@@ -42,7 +42,7 @@ def get_vector_store():
     """
     if not INDEX_DIR.exists():
         raise RuntimeError("index yok — önce: python ingest.py")
-    embeddings = GoogleGenerativeAIEmbeddings(model=EMBED_MODEL)
+    embeddings = GoogleGenerativeAIEmbeddings(model=settings.embed_model)
     print("Kalıcı FAISS indeksi diskten yükleniyor...")
     return safe_load_faiss(INDEX_DIR, embeddings)
 
@@ -81,7 +81,7 @@ def answer(soru, gecmis=None, kaynak=None):
         if kaynak:
             search_kwargs["filter"] = {"kaynak": kaynak}
         retriever = store.as_retriever(search_type="similarity", search_kwargs=search_kwargs)
-    model = ChatGoogleGenerativeAI(model=LLM_MODEL)
+    model = ChatGoogleGenerativeAI(model=settings.llm_model)
     
     # LCEL Paralel Zincir (T11)
     setup_and_retrieval = RunnableParallel(

@@ -2,7 +2,7 @@ from pathlib import Path
 import tempfile
 import shutil
 import os
-from app.core.config import EMBED_MODEL, CHUNK_SIZE, CHUNK_OVERLAP
+from app.core.config import settings
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
@@ -67,13 +67,13 @@ def main():
         return
 
     # 2. Belgeleri parçalara ayırma (chunking)
-    print(f"Belgeler parçalara bölünüyor (Boyut: {CHUNK_SIZE}, Overlap: {CHUNK_OVERLAP})...")
-    parcalar = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP).split_documents(docs)
+    print(f"Belgeler parçalara bölünüyor (Boyut: {settings.chunk_size}, Overlap: {settings.chunk_overlap})...")
+    parcalar = RecursiveCharacterTextSplitter(chunk_size=settings.chunk_size, chunk_overlap=settings.chunk_overlap).split_documents(docs)
     print(f"Toplam {len(parcalar)} adet parça oluşturuldu.")
 
     # 3. Embedding oluşturma ve FAISS vektör tabanına kaydetme
     print("Embedding'ler oluşturuluyor ve FAISS indeksine ekleniyor...")
-    embeddings = GoogleGenerativeAIEmbeddings(model=EMBED_MODEL)
+    embeddings = GoogleGenerativeAIEmbeddings(model=settings.embed_model)
     store = FAISS.from_documents(parcalar, embeddings)
     
     # 4. İndeksi diske kaydetme (Güvenli ASCII geçici klasör kopyalama metoduyla)
