@@ -1,7 +1,7 @@
 from pathlib import Path
 import datetime
-from config import CHUNK_SIZE, CHUNK_OVERLAP
-from rag import get_vector_store
+from app.core.config import CHUNK_SIZE, CHUNK_OVERLAP
+from app.services.rag import get_vector_store
 
 # Arama algoritması seçimi: "similarity" veya "mmr"
 RETRIEVER_TYPE = "similarity"

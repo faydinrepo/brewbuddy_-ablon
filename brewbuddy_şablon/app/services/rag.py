@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import shutil
 import os
-from config import LLM_MODEL, EMBED_MODEL
+from app.core.config import LLM_MODEL, EMBED_MODEL
 from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import ChatPromptTemplate
@@ -12,8 +12,8 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableParallel
 
 # Veri klasörünün mutlak yolu (scriptin yanı — çalışılan dizinden bağımsız)
-DATA_DIR = Path(__file__).parent / "data"
-INDEX_DIR = Path(__file__).parent / "index"
+DATA_DIR = Path(__file__).parent.parent.parent / "data"
+INDEX_DIR = Path(__file__).parent.parent.parent / "index"
 
 PROMPT = ChatPromptTemplate.from_template(
     "Sadece aşağıdaki bağlamı kullan. Bağlamda yoksa 'bu bilgi elimde yok' de. "

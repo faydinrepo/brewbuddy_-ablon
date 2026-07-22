@@ -42,7 +42,7 @@ Projeyi sıfırdan çalıştırmak veya verileri güncellemek için sırasıyla 
    ```
 3. **API Sunucusunu Başlatma (Serve):** Sorgulama servisini ayağa kaldırır.
    ```powershell
-   uvicorn api:app --reload
+   uvicorn app.main:app --reload
    ```
 
 

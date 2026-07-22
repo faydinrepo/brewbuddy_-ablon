@@ -2,7 +2,7 @@ import time
 import uuid
 from fastapi import FastAPI
 from pydantic import BaseModel
-from rag import answer
+from app.services.rag import answer
 
 app = FastAPI()
 

@@ -2,7 +2,7 @@ from pathlib import Path
 import tempfile
 import shutil
 import os
-from config import EMBED_MODEL, CHUNK_SIZE, CHUNK_OVERLAP
+from app.core.config import EMBED_MODEL, CHUNK_SIZE, CHUNK_OVERLAP
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
