@@ -8,28 +8,40 @@ Kullanım:
 
 Kullanıcı "çık" yazınca program sonlanır.
 """
-from app.services.rag import answer
+import asyncio
+from app.services.rag import answer, safe_load_faiss, INDEX_DIR
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from app.core.config import settings
 
-gecmis = []
-
-while True:
-    soru = input("Soru: ")
+async def main():
+    # FAISS indeksini başlangıçta bir kez yüklüyoruz
+    embeddings = GoogleGenerativeAIEmbeddings(model=settings.embed_model)
+    store = safe_load_faiss(INDEX_DIR, embeddings)
     
-    # Kullanıcı boş giriş yaparsa (doğrudan Enter'a basarsa) hata almamak için geç
-    if not soru.strip():
-        continue
+    gecmis = []
+    
+    while True:
+        soru = input("Soru: ")
         
-    if soru.strip().lower() == "çık":
-        print("Program sonlandırılıyor...")
-        break
-    
-    res = answer(soru, gecmis=gecmis)
-    cevap = res["cevap"]
-    gecmis.append((soru, cevap))
-    
-    print(f"Cevap: {cevap}")
-    if res.get("kaynaklar"):
-        print("Kaynaklar:")
-        for k in res["kaynaklar"]:
-            print(f"  — kaynak: {k['kaynak']}")
-    print()
+        # Kullanıcı boş giriş yaparsa (doğrudan Enter'a basarsa) hata almamak için geç
+        if not soru.strip():
+            continue
+            
+        if soru.strip().lower() == "çık":
+            print("Program sonlandırılıyor...")
+            break
+        
+        res = await answer(soru, store, gecmis=gecmis)
+        cevap = res["cevap"]
+        gecmis.append((soru, cevap))
+        
+        print(f"Cevap: {cevap}")
+        if res.get("kaynaklar"):
+            print("Kaynaklar:")
+            for k in res["kaynaklar"]:
+                print(f"  — kaynak: {k['kaynak']}")
+        print()
+
+if __name__ == "__main__":
+    asyncio.run(main())
+

@@ -1,10 +1,21 @@
 import time
 import uuid
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request
 from pydantic import BaseModel
-from app.services.rag import answer
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from app.core.config import settings
+from app.services.rag import answer, safe_load_faiss, INDEX_DIR
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: Load FAISS index once at boot
+    embeddings = GoogleGenerativeAIEmbeddings(model=settings.embed_model)
+    app.state.store = safe_load_faiss(INDEX_DIR, embeddings)
+    yield
+    # Shutdown: No resources to cleanup for now
+
+app = FastAPI(lifespan=lifespan)
 
 # SESSIONS: session_id -> {"gecmis": [(soru, cevap), ...], "son": timestamp}
 SESSIONS: dict[str, dict] = {}
@@ -21,7 +32,7 @@ class ResetIn(BaseModel):
 
 
 @app.post("/chat")
-def chat(body: ChatIn):
+async def chat(body: ChatIn, request: Request):
     sid = body.session_id or str(uuid.uuid4())
     now = time.time()
     
@@ -37,8 +48,8 @@ def chat(body: ChatIn):
         
     gecmis = session["gecmis"]
     
-    # Cevabı geçmişi de göndererek üretiyoruz
-    res = answer(body.soru, gecmis=gecmis, kaynak=body.kaynak)
+    # Cevabı geçmişi de göndererek asenkron üretiyoruz
+    res = await answer(body.soru, request.app.state.store, gecmis=gecmis, kaynak=body.kaynak)
     cevap = res["cevap"]
     kaynaklar = res["kaynaklar"]
     
@@ -55,7 +66,8 @@ def chat(body: ChatIn):
 
 
 @app.post("/reset")
-def reset(body: ResetIn):
+async def reset(body: ResetIn):
     SESSIONS.pop(body.session_id, None)
     return {"durum": "temizlendi"}
+
 

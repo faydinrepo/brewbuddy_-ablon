@@ -1,4 +1,4 @@
-from functools import lru_cache
+import asyncio
 from operator import itemgetter
 from pathlib import Path
 import tempfile
@@ -34,17 +34,7 @@ def safe_load_faiss(index_dir, embeddings):
         return FAISS.load_local(str(temp_path), embeddings, allow_dangerous_deserialization=True)
 
 
-@lru_cache(maxsize=1)
-def get_vector_store():
-    """
-    FAISS indeksini diskten yükleyip hafızada cache'ler.
-    Bu sayede her sorguda diske gitme maliyeti engellenir.
-    """
-    if not INDEX_DIR.exists():
-        raise RuntimeError("index yok — önce: python ingest.py")
-    embeddings = GoogleGenerativeAIEmbeddings(model=settings.embed_model)
-    print("Kalıcı FAISS indeksi diskten yükleniyor...")
-    return safe_load_faiss(INDEX_DIR, embeddings)
+# get_vector_store kaldırıldı. FAISS indeksi lifespan ile yüklenecektir.
 
 
 def format_docs(docs):
@@ -62,13 +52,12 @@ def format_gecmis(gecmis):
     return "\n".join(lines)
 
 
-def answer(soru, gecmis=None, kaynak=None):
+async def answer(soru, store, gecmis=None, kaynak=None):
     """
     Soruyu RAG zincirine besleyerek yanıtlar ve kaynak gösterimini (citation) döner.
     Gerektiğinde 'kaynak' filtresi uygular.
     """
     gecmis_str = format_gecmis(gecmis)
-    store = get_vector_store()
     
     # T13 MMR Konfigürasyonu: Sadece kaynak yorumlar olduğunda MMR açıyoruz
     if kaynak == "yorumlar":
@@ -103,7 +92,10 @@ def answer(soru, gecmis=None, kaynak=None):
         }
     )
     
-    res = chain.invoke({"question": soru, "gecmis": gecmis_str})
+    res = await asyncio.wait_for(
+        chain.ainvoke({"question": soru, "gecmis": gecmis_str}),
+        timeout=settings.llm_timeout_sn
+    )
     
     # Kaynakları biçimlendirme (T11)
     kaynaklar = []

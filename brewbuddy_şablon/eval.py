@@ -1,7 +1,8 @@
 from pathlib import Path
 import datetime
 from app.core.config import settings
-from app.services.rag import get_vector_store
+from app.services.rag import safe_load_faiss, INDEX_DIR
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 # Arama algoritması seçimi: "similarity" veya "mmr"
 RETRIEVER_TYPE = "similarity"
@@ -24,7 +25,8 @@ def main():
     
     # Kalıcı indeksimizi yüklüyoruz
     try:
-        store = get_vector_store()
+        embeddings = GoogleGenerativeAIEmbeddings(model=settings.embed_model)
+        store = safe_load_faiss(INDEX_DIR, embeddings)
     except Exception as e:
         print(f"HATA: İndeks yüklenemedi: {e}")
         print("Lütfen önce 'python ingest.py' çalıştırın.")
