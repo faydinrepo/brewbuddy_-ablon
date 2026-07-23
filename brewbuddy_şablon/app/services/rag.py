@@ -1,19 +1,14 @@
 import asyncio
 from operator import itemgetter
 from pathlib import Path
-import tempfile
-import shutil
-import os
 from app.core.config import settings
 from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
-from langchain_community.vectorstores import FAISS
+from langchain_postgres import PGVector
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableParallel
 
-# Veri klasörünün mutlak yolu (scriptin yanı — çalışılan dizinden bağımsız)
 DATA_DIR = Path(__file__).parent.parent.parent / "data"
-INDEX_DIR = Path(__file__).parent.parent.parent / "index"
 
 PROMPT = ChatPromptTemplate.from_template(
     "Sadece aşağıdaki bağlamı kullan. Bağlamda yoksa 'bu bilgi elimde yok' de. "
@@ -22,19 +17,19 @@ PROMPT = ChatPromptTemplate.from_template(
 )
 
 
-def safe_load_faiss(index_dir, embeddings):
+def get_pgvector_store(embeddings, connection_url=None):
     """
-    FAISS indeksini geçici bir ASCII klasöre kopyalayarak güvenli bir şekilde yükler.
+    PostgreSQL pgvector vektör deposunu döndürür.
     """
-    with tempfile.TemporaryDirectory() as temp_dir:
-        temp_path = Path(temp_dir)
-        # index klasöründeki dosyaları geçici klasöre kopyalayalım
-        for f in index_dir.glob("*"):
-            shutil.copy(f, temp_path)
-        return FAISS.load_local(str(temp_path), embeddings, allow_dangerous_deserialization=True)
-
-
-# get_vector_store kaldırıldı. FAISS indeksi lifespan ile yüklenecektir.
+    if connection_url is None:
+        connection_url = settings.database_url.replace("postgresql+asyncpg://", "postgresql+psycopg://")
+        
+    return PGVector(
+        embeddings=embeddings,
+        connection=connection_url,
+        collection_name="brewbuddy",
+        use_jsonb=True,
+    )
 
 
 def format_docs(docs):
@@ -165,12 +160,3 @@ async def answer_stream(soru, store, gecmis=None, kaynak=None):
         yield None, (full_text, kaynaklar)
     except Exception:
         yield None, ("Üzgünüm, yanıt üretilirken bir sorun oluştu.", [])
-
-
-if __name__ == "__main__":
-    # verify: bu çıktıları elle kontrol et
-    print(answer("E01 hatası ne demek?"))          # -> su haznesi boş
-    print(answer("A123 siparişim nerede?"))         # -> kargoda
-    print(answer("SN-1002 garantim geçerli mi?"))   # -> süresi dolmuş
-    print(answer("Bitcoin fiyatı kaç?"))            # -> bu bilgi elimde yok
-

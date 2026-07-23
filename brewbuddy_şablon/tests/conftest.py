@@ -6,7 +6,7 @@ from app.db.models import Base
 from app.db.session import get_db
 from app.main import app
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
-from app.services.rag import safe_load_faiss, INDEX_DIR
+from app.services.rag import get_pgvector_store
 
 # Dev veritabanı (brewbuddy) yerine test veritabanını (brewbuddy_test) kullanıyoruz
 TEST_DATABASE_URL = settings.database_url.rsplit('/', 1)[0] + '/brewbuddy_test'
@@ -46,7 +46,7 @@ async def client(db: AsyncSession):
     
     if not hasattr(app.state, "store") or app.state.store is None:
         embeddings = GoogleGenerativeAIEmbeddings(model=settings.embed_model)
-        app.state.store = safe_load_faiss(INDEX_DIR, embeddings)
+        app.state.store = get_pgvector_store(embeddings)
         
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac

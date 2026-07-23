@@ -9,3 +9,4 @@
 | 2026-07-22 | 500 | 50 | 4 | similarity | 7/8 (%88) | baseline |
 | 2026-07-22 | 500 | 50 | 4 | similarity | 7/8 (%88) | baseline |
 | 2026-07-22 | 500 | 50 | 4 | similarity | 7/8 (%88) | baseline |
+| 2026-07-23 | 500 | 50 | 4 | similarity (pgvector) | 7/8 (%88) | T22 pgvector migration |
