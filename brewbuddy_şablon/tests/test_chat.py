@@ -50,6 +50,26 @@ async def test_olmayan_session_reset_500_vermez(client: AsyncClient):
     assert response.json()["durum"] == "temizlendi"
 
 @pytest.mark.asyncio
+async def test_health_liveness(client: AsyncClient):
+    # Liveness DB'ye bakmaz — her zaman 200
+    response = await client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["durum"] == "ok"
+
+@pytest.mark.asyncio
+async def test_ready_readiness(client: AsyncClient):
+    # DB + vektör deposu ayakta olduğunda readiness 200
+    response = await client.get("/ready")
+    assert response.status_code == 200
+    assert response.json()["durum"] == "ok"
+
+@pytest.mark.asyncio
+async def test_istek_id_header(client: AsyncClient):
+    # Her yanıtta izlenebilir X-Request-ID header'ı olmalı
+    response = await client.get("/health")
+    assert response.headers.get("X-Request-ID")
+
+@pytest.mark.asyncio
 async def test_chat_stream(client: AsyncClient):
     response = await client.post("/v1/chat/stream", json={"soru": "E01 hatasi ne demek?"})
     assert response.status_code == 200

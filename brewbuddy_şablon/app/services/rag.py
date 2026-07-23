@@ -108,6 +108,9 @@ async def answer(soru, store, gecmis=None, kaynak=None):
             "cevap": res["cevap"],
             "kaynaklar": kaynaklar
         }
+    except TimeoutError:
+        # LLM zaman aşımı yutulmaz — T19 exception handler 504'e maplesin (§5 propagate)
+        raise
     except Exception:
         # Fallback Gate: Yapay zeka veya bağlantı hatasında 500 vermeden güvenli yanıt döner
         return {

@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     max_history: int = 5                       # T18 max tur
     soru_max_len: int = 2000                   # T18 input guard
     llm_timeout_sn: int = 30                   # T16 timeout
+    cors_origins: str = "*"                     # T19 CORS (virgülle ayrılmış)
 
 settings = Settings()
 
