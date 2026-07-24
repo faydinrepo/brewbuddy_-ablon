@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { chat, reset } from './api'
+import type { Kaynak } from './api'
 
 type Mesaj = {
   rol: 'kullanici' | 'asistan'
   metin: string
+  kaynaklar?: Kaynak[]
 }
 
 // Metindeki ** ve *** işaretlerini temizler, satır başındaki * simgelerini şık mermi (•) işaretine dönüştürür
@@ -15,7 +17,6 @@ function metniFormatla(metin: string): string {
     .map((satir) => {
       const trimmed = satir.trim()
       if (trimmed.startsWith('*')) {
-        // Satır başındaki * işaretini kaldırıp yerine • koyar ve fazla boşluğu temizler
         const icerik = trimmed.replace(/^\*+\s*/, '')
         return `• ${icerik}`
       }
@@ -24,12 +25,29 @@ function metniFormatla(metin: string): string {
     .join('\n')
 }
 
+// Kaynak türüne göre renkli rozet (badge) rengini belirler
+function rozetRengi(kaynakTuru: string): string {
+  switch (kaynakTuru.toLowerCase()) {
+    case 'kilavuz':
+      return '#0078d4' // Mavi
+    case 'sss':
+      return '#2e7d32' // Yeşil
+    case 'urun':
+      return '#8e24aa' // Mor
+    case 'yorumlar':
+      return '#e65100' // Turuncu
+    default:
+      return '#6c757d' // Gri
+  }
+}
+
 export default function App() {
   const [saglik, setSaglik] = useState<'ok' | 'baglanti_yok' | 'yukleniyor'>('yukleniyor')
   const [mesajlar, setMesajlar] = useState<Mesaj[]>([])
   const [girdi, setGirdi] = useState<string>('')
   const [bekliyor, setBekliyor] = useState<boolean>(false)
   const [sessionId, setSessionId] = useState<string | null>(null)
+  const [seciliKaynak, setSeciliKaynak] = useState<string>('')
 
   // Sayfa açılışında sağlık kontrolü ve localStorage'dan session okuma
   useEffect(() => {
@@ -62,8 +80,8 @@ export default function App() {
     setBekliyor(true)
 
     try {
-      // 2. API çağrısı at (sessionId ile birlikte)
-      const res = await chat(soruMetni, sessionId, null)
+      // 2. API çağrısı at (sessionId ve seciliKaynak ile birlikte)
+      const res = await chat(soruMetni, sessionId, seciliKaynak || null)
 
       // 3. Dönüşteki session_id'yi kaydet ve state'i güncelle
       if (res.session_id) {
@@ -71,8 +89,15 @@ export default function App() {
         localStorage.setItem('brewbuddy_session', res.session_id)
       }
 
-      // 4. Asistan cevabını ekrana ekle (yıldızlardan temizlenmiş olarak)
-      setMesajlar((prev) => [...prev, { rol: 'asistan', metin: metniFormatla(res.cevap) }])
+      // 4. Asistan cevabını ve kaynak kartlarını ekrana ekle
+      setMesajlar((prev) => [
+        ...prev,
+        {
+          rol: 'asistan',
+          metin: metniFormatla(res.cevap),
+          kaynaklar: res.kaynaklar,
+        },
+      ])
     } catch (error) {
       setMesajlar((prev) => [
         ...prev,
@@ -106,7 +131,29 @@ export default function App() {
       {/* Header */}
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #ccc', paddingBottom: '12px' }}>
         <h2>BrewBuddy AI Chat</h2>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {/* Kaynak Filtresi Dropdown */}
+          <select
+            value={seciliKaynak}
+            onChange={(e) => setSeciliKaynak(e.target.value)}
+            disabled={bekliyor}
+            style={{
+              padding: '6px 10px',
+              borderRadius: '4px',
+              border: '1px solid #ccc',
+              fontSize: '13px',
+              backgroundColor: '#fff',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="">Tüm Kaynaklar (Hepsi)</option>
+            <option value="kilavuz">Kılavuz</option>
+            <option value="sss">SSS</option>
+            <option value="urun">Ürün Bilgisi</option>
+            <option value="yorumlar">Müşteri Yorumları</option>
+          </select>
+
+          {/* Sıfırla Butonu */}
           <button
             onClick={handleSifirla}
             disabled={bekliyor}
@@ -121,6 +168,8 @@ export default function App() {
           >
             Sohbeti Sıfırla
           </button>
+
+          {/* Sağlık Göstergesi */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span
               style={{
@@ -139,7 +188,7 @@ export default function App() {
       </header>
 
       {/* Mesaj Listesi */}
-      <main style={{ flex: 1, overflowY: 'auto', padding: '16px 0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <main style={{ flex: 1, overflowY: 'auto', padding: '16px 0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {mesajlar.length === 0 ? (
           <div style={{ textAlign: 'center', color: '#6c757d', marginTop: '40px' }}>
             <p>Henüz mesaj yok. Kahve makineniz hakkında bir soru sorun!</p>
@@ -150,16 +199,71 @@ export default function App() {
               key={idx}
               style={{
                 alignSelf: m.rol === 'kullanici' ? 'flex-end' : 'flex-start',
-                maxWidth: '75%',
-                backgroundColor: m.rol === 'kullanici' ? '#0078d4' : '#e9ecef',
-                color: m.rol === 'kullanici' ? '#ffffff' : '#212529',
-                padding: '10px 14px',
-                borderRadius: '12px',
-                lineHeight: '1.5',
-                whiteSpace: 'pre-wrap'
+                maxWidth: '80%',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px'
               }}
             >
-              {m.metin}
+              {/* Mesaj Balonu */}
+              <div
+                style={{
+                  backgroundColor: m.rol === 'kullanici' ? '#0078d4' : '#e9ecef',
+                  color: m.rol === 'kullanici' ? '#ffffff' : '#212529',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  lineHeight: '1.5',
+                  whiteSpace: 'pre-wrap'
+                }}
+              >
+                {m.metin}
+              </div>
+
+              {/* Kaynak Kartları (Sadece asistan cevabında ve kaynak varsa gösterilir) */}
+              {m.rol === 'asistan' && m.kaynaklar && m.kaynaklar.length > 0 && (
+                <div style={{ marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#6c757d', textTransform: 'uppercase' }}>
+                    Referans Alınan Kaynaklar:
+                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {m.kaynaklar.map((k, kIdx) => (
+                      <div
+                        key={kIdx}
+                        style={{
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e0e0e0',
+                          borderRadius: '6px',
+                          padding: '8px 10px',
+                          fontSize: '12px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '4px',
+                          boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span
+                            style={{
+                              backgroundColor: rozetRengi(k.kaynak),
+                              color: '#ffffff',
+                              padding: '2px 6px',
+                              borderRadius: '4px',
+                              fontSize: '10px',
+                              fontWeight: 'bold',
+                              textTransform: 'uppercase'
+                            }}
+                          >
+                            {k.kaynak}
+                          </span>
+                        </div>
+                        <span style={{ color: '#495057', fontStyle: 'italic', lineHeight: '1.3' }}>
+                          "{k.parca}"
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           ))
         )}
