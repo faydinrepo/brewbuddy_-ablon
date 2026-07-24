@@ -7,11 +7,14 @@ from langchain_postgres import PGVector
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableParallel
+from sqlalchemy.ext.asyncio import create_async_engine
 
 DATA_DIR = Path(__file__).parent.parent.parent / "data"
 
 PROMPT = ChatPromptTemplate.from_template(
-    "Sadece aşağıdaki bağlamı kullan. Bağlamda yoksa 'bu bilgi elimde yok' de. "
+    "Sen BrewBuddy kahve makineleri için yardımcı bir yapay zeka asistanısın. "
+    "Kullanıcı selamlaştığında veya senin amacını/kimliğini sorduğunda nazikçe ve doğal bir şekilde BrewBuddy asistanı olduğunu söyle. "
+    "Kahve makinesi, ürünler, hatalar ve destek sorularında SADECE aşağıdaki bağlamı kullan. Bağlamda yoksa 'bu bilgi elimde yok' de.\n\n"
     "Konuşma Geçmişi:\n{gecmis}\n"
     "Bağlam: {context} — Soru: {question}"
 )
@@ -20,15 +23,15 @@ PROMPT = ChatPromptTemplate.from_template(
 def get_pgvector_store(embeddings, connection_url=None):
     """
     PostgreSQL pgvector vektör deposunu döndürür.
+    asyncpg sürücüsü ile uyum için create_extension=False kullanılır.
     """
-    if connection_url is None:
-        connection_url = settings.database_url.replace("postgresql+asyncpg://", "postgresql+psycopg://")
-        
+    engine = create_async_engine(settings.database_url)
     return PGVector(
         embeddings=embeddings,
-        connection=connection_url,
+        connection=engine,
         collection_name="brewbuddy",
         use_jsonb=True,
+        create_extension=False,
     )
 
 
@@ -108,9 +111,6 @@ async def answer(soru, store, gecmis=None, kaynak=None):
             "cevap": res["cevap"],
             "kaynaklar": kaynaklar
         }
-    except TimeoutError:
-        # LLM zaman aşımı yutulmaz — T19 exception handler 504'e maplesin (§5 propagate)
-        raise
     except Exception:
         # Fallback Gate: Yapay zeka veya bağlantı hatasında 500 vermeden güvenli yanıt döner
         return {
