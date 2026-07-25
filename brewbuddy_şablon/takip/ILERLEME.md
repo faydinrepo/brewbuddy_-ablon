@@ -1,6 +1,6 @@
-# Proje İlerleme Raporu (Task 4: Prod-Grade Backend + Kalıcılık)
+# Proje İlerleme Raporu (Task 4 & Task 5: Prod-Grade Backend + Frontend + Single-Port Deployment)
 
-> Bu rapor `docs/tasks/task4.md`'nin görev numaralandırmasını (T14 → T22) ve `docs/tasks/task5.md`'nin görev numaralandırmasını (T23 → T27) birebir takip eder.
+> Bu rapor `docs/tasks/task4.md`'nin görev numaralandırmasını (T14 → T22) ve `docs/tasks/task5.md`'nin görev numaralandırmasını (T23 → T28) birebir takip eder.
 > **Anlatı** dosyasıdır: hangi görev bitti, ne öğrenildi, hangi karar niye alındı.
 
 ## 1. Tamamlanan Görevler ve Tarihçe
@@ -66,3 +66,6 @@
 ### T27 — Hata Yönetimi (504, 503, 422, Network) & Dürüst Sınır
 * **Yapılanlar:** `api.ts` ve `App.tsx` içerisinde 504, 503, 422 ve Network kopmaları için kullanıcı dostu Türkçe hata mesajları ve kırmızı Hata Barı (Banner) eklendi.
 * **Dürüst Mimari Sınır (Not):** `/v1/chat/stream` yolunda SSE yayını başladıktan sonra HTTP başlıkları (headers) istemciye gönderildiği için HTTP status kodu (504) fırlatılamaz. Ayrıca `answer_stream` hatayı yutup düz metin fallback üretir. Bu durum bir frontend eksiği değil, HTTP SSE protokolünün doğal bir sınırıdır. İdeal çözüm Ödev 6'da backend'de SSE `event: error` fırlatmaktır.
+
+### T28 — Prod Build + StaticFiles Mount (Single-Port Deployment)
+* **Yapılanlar:** `npm run build` ile `web/dist` derlemesi alındı. `app/main.py` içine `StaticFiles` mount edilerek tüm uygulama tek bir port (`http://localhost:8000`) üzerinden sunulabilir hale getirildi.

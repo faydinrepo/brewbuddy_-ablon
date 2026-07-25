@@ -1,10 +1,12 @@
 import logging
+import os
 import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
@@ -94,3 +96,8 @@ async def ready():
 
 
 app.include_router(chat_router, prefix="/v1")
+
+# Single-Port Deployment (T28): Prod build mevcutsa web/dist klasörünü "/" köküne bağla
+web_dist_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web", "dist")
+if os.path.exists(web_dist_path):
+    app.mount("/", StaticFiles(directory=web_dist_path, html=True), name="static")

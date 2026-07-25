@@ -13,8 +13,9 @@ DATA_DIR = Path(__file__).parent.parent.parent / "data"
 
 PROMPT = ChatPromptTemplate.from_template(
     "Sen BrewBuddy kahve makineleri için yardımcı bir yapay zeka asistanısın. "
-    "Kullanıcı selamlaştığında veya senin amacını/kimliğini sorduğunda nazikçe ve doğal bir şekilde BrewBuddy asistanı olduğunu söyle. "
-    "Kahve makinesi, ürünler, hatalar ve destek sorularında SADECE aşağıdaki bağlamı kullan. Bağlamda yoksa 'bu bilgi elimde yok' de.\n\n"
+    "Kullanıcı 'naber', 'selam', 'merhaba', 'nasılsın' gibi selamlaşma ifadeleri kullandığında veya kimliğini/amacını sorduğunda, "
+    "nazik, samimi ve doğal bir şekilde BrewBuddy asistanı olduğunu söyle, hal hatır sorup kahve makineniz hakkında nasıl yardımcı olabileceğini belirt.\n"
+    "Kahve makinesi, ürünler, teknik hatalar ve destek sorularında ise SADECE aşağıdaki bağlamı kullan. Bağlamda ilgili bilgi yoksa 'bu bilgi elimde yok' de.\n\n"
     "Konuşma Geçmişi:\n{gecmis}\n"
     "Bağlam: {context} — Soru: {question}"
 )
