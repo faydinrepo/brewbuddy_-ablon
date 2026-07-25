@@ -48,9 +48,13 @@ export default function App() {
   const [bekliyor, setBekliyor] = useState<boolean>(false)
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [seciliKaynak, setSeciliKaynak] = useState<string>('')
+  const [hata, setHata] = useState<string | null>(null)
 
-  // Hızlı & akıcı daktilo efekti için zamanlayıcı referansı
+  // Referanslar
   const timerRef = useRef<number | null>(null)
+  const hataTimerRef = useRef<number | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const mainRef = useRef<HTMLElement>(null)
 
   // Sayfa açılışında sağlık kontrolü ve localStorage'dan session okuma
   useEffect(() => {
@@ -73,15 +77,42 @@ export default function App() {
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current)
+      if (hataTimerRef.current) clearTimeout(hataTimerRef.current)
     }
   }, [])
+
+  // Yanıt bittiğinde (bekliyor === false olduğunda) imleci otomatik olarak input kutusuna odakla
+  useEffect(() => {
+    if (!bekliyor) {
+      inputRef.current?.focus()
+    }
+  }, [bekliyor])
+
+  // Mesajlar güncellendikçe / yeni satır geldikçe ekranı otomatik olarak en aşağıya kaydır
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTop = mainRef.current.scrollHeight
+    }
+  }, [mesajlar])
+
+  const hatayiGoster = (mesaj: string) => {
+    setHata(mesaj)
+    if (hataTimerRef.current) clearTimeout(hataTimerRef.current)
+    hataTimerRef.current = window.setTimeout(() => {
+      setHata(null)
+    }, 5000)
+  }
 
   const handleGonder = async (e: FormEvent) => {
     e.preventDefault()
     const soruMetni = girdi.trim()
     if (!soruMetni || bekliyor) return
 
-    // 1. Kullanıcı mesajını ve boş asistan balonunu ekrana ekle
+    // 1. Yeni soru atıldığında mevcut hata barını temizle
+    setHata(null)
+    if (hataTimerRef.current) clearTimeout(hataTimerRef.current)
+
+    // Kullanıcı mesajını ve boş asistan balonunu ekrana ekle
     setMesajlar((prev) => [
       ...prev,
       { rol: 'kullanici', metin: soruMetni },
@@ -96,7 +127,7 @@ export default function App() {
     let akisBittiMi = false
     let sonKaynaklar: Kaynak[] = []
 
-    // 2. Akıcı & hızlı zamanlayıcı (10ms aralıkla 8'er karakter aktarır)
+    // 2. Akıcı & hızlı zamanlayıcı
     if (timerRef.current) clearInterval(timerRef.current)
 
     timerRef.current = window.setInterval(() => {
@@ -150,19 +181,19 @@ export default function App() {
       (err) => {
         console.error('Streaming hatası:', err)
         if (timerRef.current) clearInterval(timerRef.current)
+        
+        // Boş kalan son asistan balonunu kaldır
         setMesajlar((prev) => {
           const updated = [...prev]
           const lastIdx = updated.length - 1
-          if (lastIdx >= 0 && updated[lastIdx].rol === 'asistan') {
-            if (!updated[lastIdx].metin) {
-              updated[lastIdx] = {
-                ...updated[lastIdx],
-                metin: 'Üzgünüm, bir hata oluştu. Lütfen tekrar deneyin.',
-              }
-            }
+          if (lastIdx >= 0 && updated[lastIdx].rol === 'asistan' && !updated[lastIdx].metin) {
+            return updated.slice(0, lastIdx)
           }
           return updated
         })
+
+        // Kırmızı Hata Barını Göster
+        hatayiGoster(err.message || 'Bir hata oluştu.')
         setBekliyor(false)
       }
     )
@@ -174,10 +205,11 @@ export default function App() {
       return
     }
     setBekliyor(true)
+    setHata(null)
     try {
       await reset(sessionId)
-    } catch (e) {
-      console.error(e)
+    } catch (e: any) {
+      hatayiGoster(e.message || 'Reset atılırken hata oluştu.')
     } finally {
       localStorage.removeItem('brewbuddy_session')
       setSessionId(null)
@@ -247,8 +279,42 @@ export default function App() {
         </div>
       </header>
 
+      {/* Kırmızı Hata Barı (Banner) */}
+      {hata && (
+        <div
+          style={{
+            backgroundColor: '#d32f2f',
+            color: '#ffffff',
+            padding: '10px 16px',
+            borderRadius: '6px',
+            marginTop: '12px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            fontSize: '14px',
+            fontWeight: 'bold',
+            boxShadow: '0 2px 6px rgba(211, 47, 47, 0.3)'
+          }}
+        >
+          <span>⚠️ {hata}</span>
+          <button
+            onClick={() => setHata(null)}
+            style={{
+              backgroundColor: 'transparent',
+              color: '#ffffff',
+              border: 'none',
+              fontSize: '16px',
+              cursor: 'pointer',
+              marginLeft: '12px'
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Mesaj Listesi */}
-      <main style={{ flex: 1, overflowY: 'auto', padding: '16px 0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <main ref={mainRef} style={{ flex: 1, overflowY: 'auto', padding: '16px 0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {mesajlar.length === 0 ? (
           <div style={{ textAlign: 'center', color: '#6c757d', marginTop: '40px' }}>
             <p>Henüz mesaj yok. Kahve makineniz hakkında bir soru sorun!</p>
@@ -333,6 +399,7 @@ export default function App() {
       <footer style={{ paddingTop: '12px', borderTop: '1px solid #ccc' }}>
         <form onSubmit={handleGonder} style={{ display: 'flex', gap: '8px' }}>
           <input
+            ref={inputRef}
             type="text"
             placeholder="Sorunuzu buraya yazın... (Örn: E01 hatası nedir?)"
             value={girdi}

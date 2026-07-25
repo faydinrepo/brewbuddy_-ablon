@@ -1,6 +1,6 @@
 # Proje İlerleme Raporu (Task 4: Prod-Grade Backend + Kalıcılık)
 
-> Bu rapor `docs/tasks/task4.md`'nin görev numaralandırmasını (T14 → T22) birebir takip eder.
+> Bu rapor `docs/tasks/task4.md`'nin görev numaralandırmasını (T14 → T22) ve `docs/tasks/task5.md`'nin görev numaralandırmasını (T23 → T27) birebir takip eder.
 > **Anlatı** dosyasıdır: hangi görev bitti, ne öğrenildi, hangi karar niye alındı.
 
 ## 1. Tamamlanan Görevler ve Tarihçe
@@ -49,13 +49,20 @@
 
 ---
 
-## 2. Kararlar ve Gerekçeleri
-1. **In-Memory dict silinmesi (T18):** Restart/çok worker'da geçmiş uçuyordu → PostgreSQL `konusmalar` + `turlar` tabloları.
-2. **TimeoutError propagate (T19):** Zaman aşımı zarif fallback ile 200 dönmek yerine 504 üretiyor — asılı upstream tüm isteği maskeleyip sessizce başarısızmış gibi davranmasın (§5).
-3. **Liveness vs readiness ayrımı (T19):** `/health` process ayakta mı (DB'ye bakmaz), `/ready` bağımlılıklar hazır mı (`SELECT 1` + store) — Postgres düşünce `/ready` 503, `/health` 200.
-4. **Test DB ayrımı (T20):** Gerçek verileri korumak için testler `brewbuddy_test`'te.
-5. **pgvector dönüşümü (T22):** Vektör deposu + sohbet geçmişi aynı DB'de → FAISS `index/` disk bağımlılığı kaldırıldı.
+## 2. Task 5 — Frontend (Vite + React + TS) Geliştirmeleri
 
-## 3. Açık Notlar
-* **Doğrulama:** T19'un eklenen kodu (`app/main.py`, `config.py`, `rag.py`, testler) `py_compile` ile syntax doğrulandı. Tam `pytest` çalıştırması yerel `brewbuddy_test` Postgres + Gemini API gerektirir; DB ayağa kalkınca `pytest -q` ile `/health`, `/ready`, `X-Request-ID` testleri yeşil beklenir.
-* **requirements.txt:** `langchain-postgres` + `pgvector` (T22) ile aktif `.venv` içeriği `requirements.txt`'deki sürümlerle birebir örtüşmüyor — ayrı bir bağımlılık senkron adımı gerekebilir (bu commit'in kapsamı dışı, gözlem olarak not).
+### T23 — Vite İskeleti + Dev Proxy + Sağlık Göstergesi
+* **Yapılanlar:** `web/` dizininde Vite + React + TS projesi başlatıldı. `vite.config.ts` dev proxy eklendi (`/v1` ve `/health` -> `localhost:8000`). `App.tsx` içinde sağ üst köşeye yeşil/kırmızı canlılık göstergesi konuldu.
+
+### T24 — Chat (Non-Streaming) + Mesaj Listesi + Session Kalıcılığı
+* **Yapılanlar:** `web/src/api.ts` ağ modülü yazıldı. `App.tsx` içinde mesaj balonları, `localStorage` ile oturum kalıcılığı ve `/reset` butonu eklendi.
+
+### T25 — Kaynak Kartları (Citations) + Kaynak Filtresi
+* **Yapılanlar:** Asistan balonlarına referans alınan kaynak kartları (`kilavuz`, `sss`, `urun`, `yorumlar`) ve renkli rozetler eklendi. Üst bara `<select>` kaynak filtresi eklendi.
+
+### T26 — Streaming'e Geçiş (SSE Reader)
+* **Yapılanlar:** `fetch` + `ReadableStream` (`getReader()`) ile `/v1/chat/stream` canlı akışına geçildi. Harfler ekrana yumuşak daktilo temposu ile akıtıldı.
+
+### T27 — Hata Yönetimi (504, 503, 422, Network) & Dürüst Sınır
+* **Yapılanlar:** `api.ts` ve `App.tsx` içerisinde 504, 503, 422 ve Network kopmaları için kullanıcı dostu Türkçe hata mesajları ve kırmızı Hata Barı (Banner) eklendi.
+* **Dürüst Mimari Sınır (Not):** `/v1/chat/stream` yolunda SSE yayını başladıktan sonra HTTP başlıkları (headers) istemciye gönderildiği için HTTP status kodu (504) fırlatılamaz. Ayrıca `answer_stream` hatayı yutup düz metin fallback üretir. Bu durum bir frontend eksiği değil, HTTP SSE protokolünün doğal bir sınırıdır. İdeal çözüm Ödev 6'da backend'de SSE `event: error` fırlatmaktır.
