@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import type { FormEvent } from 'react'
-import { chat, reset } from './api'
+import { chatStream, reset } from './api'
 import type { Kaynak } from './api'
 
 type Mesaj = {
@@ -49,6 +49,9 @@ export default function App() {
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [seciliKaynak, setSeciliKaynak] = useState<string>('')
 
+  // Hızlı & akıcı daktilo efekti için zamanlayıcı referansı
+  const timerRef = useRef<number | null>(null)
+
   // Sayfa açılışında sağlık kontrolü ve localStorage'dan session okuma
   useEffect(() => {
     fetch('/health')
@@ -67,6 +70,10 @@ export default function App() {
     if (kayitliSession) {
       setSessionId(kayitliSession)
     }
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+    }
   }, [])
 
   const handleGonder = async (e: FormEvent) => {
@@ -74,38 +81,91 @@ export default function App() {
     const soruMetni = girdi.trim()
     if (!soruMetni || bekliyor) return
 
-    // 1. Kullanıcı mesajını ekrana ekle ve girdiyi sıfırla
-    setMesajlar((prev) => [...prev, { rol: 'kullanici', metin: soruMetni }])
+    // 1. Kullanıcı mesajını ve boş asistan balonunu ekrana ekle
+    setMesajlar((prev) => [
+      ...prev,
+      { rol: 'kullanici', metin: soruMetni },
+      { rol: 'asistan', metin: '' },
+    ])
     setGirdi('')
     setBekliyor(true)
 
-    try {
-      // 2. API çağrısı at (sessionId ve seciliKaynak ile birlikte)
-      const res = await chat(soruMetni, sessionId, seciliKaynak || null)
+    // Daktilo efekti için değişkenler
+    let gelenMetinKuyrugu = ''
+    let ekrandakiMetin = ''
+    let akisBittiMi = false
+    let sonKaynaklar: Kaynak[] = []
 
-      // 3. Dönüşteki session_id'yi kaydet ve state'i güncelle
-      if (res.session_id) {
-        setSessionId(res.session_id)
-        localStorage.setItem('brewbuddy_session', res.session_id)
+    // 2. Akıcı & hızlı zamanlayıcı (10ms aralıkla 8'er karakter aktarır)
+    if (timerRef.current) clearInterval(timerRef.current)
+
+    timerRef.current = window.setInterval(() => {
+      if (ekrandakiMetin.length < gelenMetinKuyrugu.length) {
+        const fark = gelenMetinKuyrugu.length - ekrandakiMetin.length
+        const adim = Math.min(8, fark)
+        ekrandakiMetin += gelenMetinKuyrugu.slice(ekrandakiMetin.length, ekrandakiMetin.length + adim)
+
+        const formatli = metniFormatla(ekrandakiMetin)
+        setMesajlar((prev) => {
+          const updated = [...prev]
+          const lastIdx = updated.length - 1
+          if (lastIdx >= 0 && updated[lastIdx].rol === 'asistan') {
+            updated[lastIdx] = { ...updated[lastIdx], metin: formatli }
+          }
+          return updated
+        })
+      } else if (akisBittiMi) {
+        if (timerRef.current) {
+          clearInterval(timerRef.current)
+          timerRef.current = null
+        }
+        setMesajlar((prev) => {
+          const updated = [...prev]
+          const lastIdx = updated.length - 1
+          if (lastIdx >= 0 && updated[lastIdx].rol === 'asistan') {
+            updated[lastIdx] = { ...updated[lastIdx], kaynaklar: sonKaynaklar }
+          }
+          return updated
+        })
+        setBekliyor(false)
       }
+    }, 10)
 
-      // 4. Asistan cevabını ve kaynak kartlarını ekrana ekle
-      setMesajlar((prev) => [
-        ...prev,
-        {
-          rol: 'asistan',
-          metin: metniFormatla(res.cevap),
-          kaynaklar: res.kaynaklar,
-        },
-      ])
-    } catch (error) {
-      setMesajlar((prev) => [
-        ...prev,
-        { rol: 'asistan', metin: 'Üzgünüm, bir hata oluştu. Lütfen tekrar deneyin.' },
-      ])
-    } finally {
-      setBekliyor(false)
-    }
+    // 3. Canlı SSE yayınını başlat
+    await chatStream(
+      soruMetni,
+      sessionId,
+      seciliKaynak || null,
+      (token) => {
+        gelenMetinKuyrugu += token
+      },
+      (res) => {
+        if (res.session_id) {
+          setSessionId(res.session_id)
+          localStorage.setItem('brewbuddy_session', res.session_id)
+        }
+        sonKaynaklar = res.kaynaklar || []
+        akisBittiMi = true
+      },
+      (err) => {
+        console.error('Streaming hatası:', err)
+        if (timerRef.current) clearInterval(timerRef.current)
+        setMesajlar((prev) => {
+          const updated = [...prev]
+          const lastIdx = updated.length - 1
+          if (lastIdx >= 0 && updated[lastIdx].rol === 'asistan') {
+            if (!updated[lastIdx].metin) {
+              updated[lastIdx] = {
+                ...updated[lastIdx],
+                metin: 'Üzgünüm, bir hata oluştu. Lütfen tekrar deneyin.',
+              }
+            }
+          }
+          return updated
+        })
+        setBekliyor(false)
+      }
+    )
   }
 
   const handleSifirla = async () => {
@@ -216,7 +276,7 @@ export default function App() {
                   whiteSpace: 'pre-wrap'
                 }}
               >
-                {m.metin}
+                {m.metin || (m.rol === 'asistan' ? '...' : '')}
               </div>
 
               {/* Kaynak Kartları (Sadece asistan cevabında ve kaynak varsa gösterilir) */}
