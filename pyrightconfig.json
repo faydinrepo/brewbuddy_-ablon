@@ -1,0 +1,8 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "extraPaths": [
+    "brewbuddy_şablon",
+    ".venv/Lib/site-packages"
+  ]
+}
