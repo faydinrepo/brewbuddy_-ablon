@@ -1,0 +1,14 @@
+.venv
+node_modules
+web/node_modules
+web/dist
+.git
+.gitignore
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.vscode
+.gemini
+data/

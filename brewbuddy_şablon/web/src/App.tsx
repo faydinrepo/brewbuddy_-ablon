@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import type { FormEvent } from 'react'
-import { chatStream, reset, fetchSessions, fetchSessionHistory, transcribeAudio, uploadDocument, loginUser, registerUser, getMe, fetchUsers, deleteSession, setAuthToken } from './api'
+import { chatStream, reset, fetchSessions, fetchSessionHistory, transcribeAudio, uploadDocument, loginUser, registerUser, getMe, fetchUsers, deleteSession, fetchTelemetry, setAuthToken } from './api'
 import type { Kaynak, OturumOzet, Kullanici } from './api'
 
 type Mesaj = {
@@ -91,8 +91,13 @@ export default function App() {
   const [ingestKaynak, setIngestKaynak] = useState<string>('kilavuz')
   const [ingestYukleniyor, setIngestYukleniyor] = useState<boolean>(false)
   const [ingestMesaj, setIngestMesaj] = useState<string | null>(null)
-  const [adminTab, setAdminTab] = useState<'belgeler' | 'kullanicilar'>('belgeler')
+  const [adminTab, setAdminTab] = useState<'belgeler' | 'kullanicilar' | 'telemetri'>('belgeler')
   const [kullaniciListesi, setKullaniciListesi] = useState<{ id: number; eposta: string; ad: string; olusturuldu: string }[]>([])
+  const [telemetriVerisi, setTelemetriVerisi] = useState<{
+    toplam_sorgu: number
+    ortalama_sure_ms: number
+    kayitlar: { id: number; soru: string; zenginlestirilmis_soru: string; kaynak_sayisi: number; sure_ms: number; tarih: string }[]
+  }>({ toplam_sorgu: 0, ortalama_sure_ms: 0, kayitlar: [] })
 
   // Step C: Üyelik & JWT Auth State'leri
   const [kullanici, setKullanici] = useState<Kullanici | null>(null)
@@ -840,6 +845,26 @@ export default function App() {
               >
                 👥 Kayıtlı Üyeler ({kullaniciListesi.length})
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminTab('telemetri')
+                  fetchTelemetry().then(setTelemetriVerisi)
+                }}
+                style={{
+                  flex: 1,
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: adminTab === 'telemetri' ? '#2563eb' : 'transparent',
+                  color: adminTab === 'telemetri' ? '#ffffff' : isDark ? '#94a3b8' : '#78350f',
+                  fontWeight: '700',
+                  fontSize: '13px',
+                  cursor: 'pointer'
+                }}
+              >
+                📊 AI Telemetri
+              </button>
             </div>
 
             {adminTab === 'belgeler' ? (
@@ -924,7 +949,7 @@ export default function App() {
                   </button>
                 </form>
               </>
-            ) : (
+            ) : adminTab === 'kullanicilar' ? (
               <div style={{ maxHeight: '320px', overflowY: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
                   <thead>
@@ -954,6 +979,54 @@ export default function App() {
                     )}
                   </tbody>
                 </table>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <div style={{ flex: 1, padding: '10px 14px', borderRadius: '10px', backgroundColor: isDark ? 'rgba(37,99,235,0.15)' : 'rgba(37,99,235,0.1)', border: '1px solid rgba(37,99,235,0.3)', textAlign: 'center' }}>
+                    <span style={{ fontSize: '11px', color: isDark ? '#94a3b8' : '#78350f', display: 'block' }}>💬 Toplam AI Sorgusu</span>
+                    <strong style={{ fontSize: '18px', color: isDark ? '#60a5fa' : '#1d4ed8' }}>{telemetriVerisi.toplam_sorgu}</strong>
+                  </div>
+                  <div style={{ flex: 1, padding: '10px 14px', borderRadius: '10px', backgroundColor: isDark ? 'rgba(34,197,94,0.15)' : 'rgba(22,163,74,0.1)', border: '1px solid rgba(34,197,94,0.3)', textAlign: 'center' }}>
+                    <span style={{ fontSize: '11px', color: isDark ? '#94a3b8' : '#78350f', display: 'block' }}>⏱️ Ort. Yanıt Süresi</span>
+                    <strong style={{ fontSize: '18px', color: isDark ? '#4ade80' : '#15803d' }}>{telemetriVerisi.ortalama_sure_ms} ms</strong>
+                  </div>
+                </div>
+
+                <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ borderBottom: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(217,119,6,0.3)', color: isDark ? '#f59e0b' : '#d97706' }}>
+                        <th style={{ padding: '6px' }}>Soru</th>
+                        <th style={{ padding: '6px' }}>Docs</th>
+                        <th style={{ padding: '6px' }}>Süre</th>
+                        <th style={{ padding: '6px' }}>Tarih</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {telemetriVerisi.kayitlar.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} style={{ padding: '12px', textAlign: 'center', color: isDark ? '#94a3b8' : '#78350f' }}>
+                            Henüz kayıtlı telemetri verisi yok...
+                          </td>
+                        </tr>
+                      ) : (
+                        telemetriVerisi.kayitlar.map((t) => (
+                          <tr key={t.id} style={{ borderBottom: isDark ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(0,0,0,0.05)' }}>
+                            <td style={{ padding: '6px', color: isDark ? '#ffffff' : '#292524', fontWeight: '500', maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={`Orijinal: ${t.soru}\n✍️ Zenginleştirilmiş: ${t.zenginlestirilmis_soru}`}>
+                              {t.soru}
+                            </td>
+                            <td style={{ padding: '6px', color: t.kaynak_sayisi > 0 ? (isDark ? '#60a5fa' : '#1d4ed8') : (isDark ? '#f87171' : '#dc2626') }}>
+                              {t.kaynak_sayisi > 0 ? `${t.kaynak_sayisi} parça` : '0 (Yok)'}
+                            </td>
+                            <td style={{ padding: '6px', color: isDark ? '#4ade80' : '#15803d', fontWeight: '700' }}>{t.sure_ms} ms</td>
+                            <td style={{ padding: '6px', color: isDark ? '#94a3b8' : '#78350f', fontSize: '11px' }}>{t.tarih}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
@@ -1103,6 +1176,29 @@ export default function App() {
             }}
           >
             👥 Kayıtlı Üyeler
+          </button>
+          <button
+            onClick={() => {
+              setAdminTab('telemetri')
+              fetchTelemetry().then(setTelemetriVerisi)
+              setIngestModalAcik(true)
+              setSidebarAcik(false)
+            }}
+            style={{
+              padding: '8px 12px',
+              borderRadius: '8px',
+              border: isDark ? '1px solid rgba(245, 158, 11, 0.3)' : '1px solid rgba(217, 119, 6, 0.25)',
+              backgroundColor: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)',
+              color: isDark ? '#f59e0b' : '#d97706',
+              fontSize: '12.5px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            📊 AI Telemetri
           </button>
         </div>
       </div>

@@ -16,8 +16,17 @@ class Settings(BaseSettings):
     soru_max_len: int = 2000                   # T18 input guard
     llm_timeout_sn: int = 30                   # T16 timeout
     cors_origins: str = "*"                     # T19 CORS (virgülle ayrılmış)
+    jwt_secret_key: str = "brewbuddy_super_secret_jwt_key_2026_production"
+    langchain_tracing_v2: str = "false"
+    langchain_api_key: str = ""
+    langchain_project: str = "brewbuddy-ai"
 
 settings = Settings()
 
 # LangChain'in os.environ üzerinden key'e erişebilmesi için eşitleme yapıyoruz
 os.environ["GOOGLE_API_KEY"] = settings.google_api_key
+
+if settings.langchain_tracing_v2.lower() == "true":
+    os.environ["LANGCHAIN_TRACING_V2"] = "true"
+    os.environ["LANGCHAIN_API_KEY"] = settings.langchain_api_key
+    os.environ["LANGCHAIN_PROJECT"] = settings.langchain_project

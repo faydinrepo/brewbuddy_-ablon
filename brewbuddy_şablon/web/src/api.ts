@@ -86,6 +86,24 @@ export async function fetchUsers(): Promise<{ id: number; eposta: string; ad: st
   return []
 }
 
+export async function fetchTelemetry(): Promise<{
+  toplam_sorgu: number
+  ortalama_sure_ms: number
+  kayitlar: { id: number; soru: string; zenginlestirilmis_soru: string; kaynak_sayisi: number; sure_ms: number; tarih: string }[]
+}> {
+  try {
+    const res = await fetch('/v1/admin/telemetry', {
+      headers: { ...authHeaders() }
+    })
+    if (res.ok) {
+      return await res.json()
+    }
+  } catch (e) {
+    console.error('Telemetri verisi çekilemedi:', e)
+  }
+  return { toplam_sorgu: 0, ortalama_sure_ms: 0, kayitlar: [] }
+}
+
 export async function getMe(): Promise<Kullanici | null> {
   const token = getAuthToken()
   if (!token) return null

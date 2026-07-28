@@ -1,5 +1,6 @@
 import json
 import os
+import time
 import uuid
 from pathlib import Path
 from fastapi import APIRouter, Depends, Request, UploadFile, File, Form
@@ -93,6 +94,7 @@ async def admin_ingest(
 @router.post("/chat", response_model=ChatOut)
 @limiter.limit("8/minute")
 async def chat(request: Request, body: ChatIn, db: AsyncSession = Depends(get_db)):
+    t0 = time.perf_counter()
     sid = body.session_id or str(uuid.uuid4())
     await repository.ttl_uygula(db, sid)
     gecmis = await repository.gecmis_getir(db, sid)
@@ -100,13 +102,17 @@ async def chat(request: Request, body: ChatIn, db: AsyncSession = Depends(get_db
     res = await answer(body.soru, request.app.state.store, gecmis=gecmis, kaynak=body.kaynak)
     cevap = res["cevap"]
     kaynaklar = res["kaynaklar"]
+    zenginlestirilmis = res.get("zenginlestirilmis_soru", "")
+    sure_ms = int((time.perf_counter() - t0) * 1000)
     
     await repository.tur_ekle(db, sid, body.soru, cevap, kaynaklar=kaynaklar)
+    await repository.telemetri_ekle(db, body.soru, zenginlestirilmis, len(kaynaklar), sure_ms)
     return ChatOut(cevap=cevap, session_id=sid, kaynaklar=kaynaklar)
 
 @router.post("/chat/stream")
 @limiter.limit("8/minute")
 async def chat_stream(request: Request, body: ChatIn, db: AsyncSession = Depends(get_db)):
+    t0 = time.perf_counter()
     sid = body.session_id or str(uuid.uuid4())
     await repository.ttl_uygula(db, sid)
     gecmis = await repository.gecmis_getir(db, sid)
@@ -117,12 +123,35 @@ async def chat_stream(request: Request, body: ChatIn, db: AsyncSession = Depends
                 payload = json.dumps({"token": chunk, "session_id": sid}, ensure_ascii=False)
                 yield f"data: {payload}\n\n"
             elif final_result is not None:
-                full_text, kaynaklar = final_result
+                full_text, kaynaklar, zenginlestirilmis = final_result
+                sure_ms = int((time.perf_counter() - t0) * 1000)
                 await repository.tur_ekle(db, sid, body.soru, full_text, kaynaklar=kaynaklar)
+                await repository.telemetri_ekle(db, body.soru, zenginlestirilmis, len(kaynaklar), sure_ms)
                 payload = json.dumps({"session_id": sid, "kaynaklar": kaynaklar, "done": True}, ensure_ascii=False)
                 yield f"data: {payload}\n\n"
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+@router.get("/admin/telemetry")
+async def get_telemetry(db: AsyncSession = Depends(get_db)):
+    rows = await repository.telemetri_getir(db, limit=30)
+    toplam_sure = sum(r.sure_ms for r in rows) if rows else 0
+    ort_sure = int(toplam_sure / len(rows)) if rows else 0
+    return {
+        "toplam_sorgu": len(rows),
+        "ortalama_sure_ms": ort_sure,
+        "kayitlar": [
+            {
+                "id": r.id,
+                "soru": r.soru,
+                "zenginlestirilmis_soru": r.zenginlestirilmis_soru or "-",
+                "kaynak_sayisi": r.kaynak_sayisi,
+                "sure_ms": r.sure_ms,
+                "tarih": r.olusturuldu.strftime("%d.%m.%Y %H:%M:%S")
+            }
+            for r in rows
+        ]
+    }
 
 @router.post("/reset")
 async def reset(body: ResetIn, db: AsyncSession = Depends(get_db)):

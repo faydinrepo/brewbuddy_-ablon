@@ -31,3 +31,13 @@ class Tur(Base):                         # bir soru-cevap
     cevap: Mapped[str] = mapped_column(nullable=False)
     kaynaklar: Mapped[Any] = mapped_column(JSON, nullable=True)
     olusturuldu: Mapped[datetime] = mapped_column(nullable=False)
+
+class Telemetri(Base):
+    __tablename__ = "telemetri"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    soru: Mapped[str] = mapped_column(nullable=False)
+    zenginlestirilmis_soru: Mapped[Optional[str]] = mapped_column(nullable=True)
+    kaynak_sayisi: Mapped[int] = mapped_column(default=0)
+    sure_ms: Mapped[int] = mapped_column(nullable=False)
+    olusturuldu: Mapped[datetime] = mapped_column(nullable=False, default=datetime.now)

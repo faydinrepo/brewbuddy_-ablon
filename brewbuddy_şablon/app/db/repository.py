@@ -1,7 +1,7 @@
 from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.models import Konusma, Tur
+from app.db.models import Konusma, Tur, Telemetri
 from app.core.config import settings
 
 async def gecmis_getir(db: AsyncSession, sid: str) -> list[tuple[str, str]]:
@@ -93,3 +93,18 @@ async def sifirla(db: AsyncSession, sid: str):
     if konusma:
         await db.delete(konusma)
         await db.flush()
+
+async def telemetri_ekle(db: AsyncSession, soru: str, zenginlestirilmis_soru: str, kaynak_sayisi: int, sure_ms: int):
+    t = Telemetri(
+        soru=soru,
+        zenginlestirilmis_soru=zenginlestirilmis_soru,
+        kaynak_sayisi=kaynak_sayisi,
+        sure_ms=sure_ms,
+        olusturuldu=datetime.now()
+    )
+    db.add(t)
+    await db.flush()
+
+async def telemetri_getir(db: AsyncSession, limit: int = 30):
+    res = await db.execute(select(Telemetri).order_by(Telemetri.olusturuldu.desc()).limit(limit))
+    return res.scalars().all()
