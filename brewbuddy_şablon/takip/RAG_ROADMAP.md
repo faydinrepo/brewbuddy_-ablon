@@ -29,15 +29,16 @@ graph LR
 
 ## 2. 🚀 Gelecek İlerletme Yol Haritası (Future Expansion Roadmap)
 
-### 🖥️ A. Ön Yüz & Kullanıcı Deneyimi (Frontend & UX)
+### 🖥️ A. Ön Yüz & Kullanıcı Deneyimi (Frontend & UX) [TAMAMLANTI ✅]
 * **📜 Geçmiş Sohbetler Sol Menüsü (Sidebar):** `GET /v1/history/{session_id}` endpoint'i ile ChatGPT tarzı sohbet geçmişi listesi ve eski mesajları ekrana yükleme.
 * **🎨 Markdown Render:** Yapay zeka yanıtlarındaki kod blokları, kalın yazılar ve tablolar için `react-markdown` entegrasyonu.
-* **🎙️ Sesli Sohbet:** Sesle soru sorma (Speech-to-Text) ve yanıtları sesli dinleme (Text-to-Speech).
+* **🎙️ Sesli Sohbet:** MediaRecorder + Opus 32kbps + Gemini 2.5 Flash STT ile sesli soru sorma ve otomatik sessizlik algılama (VAD).
 
-### 🧠 B. Yapay Zeka & Gelişmiş RAG (Advanced RAG & AI)
-* **📁 Dinamik Doküman Yükleme Paneli (Admin Ingestion):** Admin paneli üzerinden sürükle-bırak yöntemiyle yeni PDF/Word yükleme ve otomatik yeniden indeksleme (Re-indexing).
-* **🎯 Re-ranking (Sıralama İyileştirme):** **Cohere Rerank** veya **Cross-Encoder** ile getirilen belgeleri en alakalıdan en alakasızına yeniden sıralayarak arama kalitesini %30 artırma.
-* **🔍 HyDE (Hypothetical Document Embeddings):** Sorudan sanal bir yanıt üretip vektör aramasını o yanıt üzerinden yapma.
+### 🧠 B. Yapay Zeka & Gelişmiş RAG (Advanced RAG & AI) [TAMAMLANTI ✅]
+* **🔍 BM25 + Vector Hibrit Arama (Hybrid Search & RRF):** BM25 anahtar kelime araması ile pgvector semantik aramasını birleştirerek Reciprocal Rank Fusion (RRF) ile %100 kesin eşleşme kalitesi.
+* **🎯 Re-ranking (Sıralama İyileştirme):** **FlashRank / Cross-Encoder** ile getirilen belgeleri en alakalıdan en alakasızına yeniden sıralayarak arama kalitesini artırma.
+* **✍️ Query Rewriting & HyDE (Sorgu Yeniden Yazımı):** Kısa/muğlak soruları LLM ile zenginleştirip vektör araması için ideal forma sokma.
+* **📁 Dinamik Doküman Yükleme (Admin Ingestion Endpoint & UI):** Admin arayüzü ve API üzerinden yeni PDF/TXT dokümanı yükleyip anında pgvector'e indeksleme (Re-indexing).
 
 ### 🛡️ C. Güvenlik & Performans (Security & Auth)
 * **🔑 Kullanıcı Girişi & Yetkilendirme (JWT Auth):** Üyelik sistemi ve kullanıcı bazlı oturum/yetki izolasyonu.

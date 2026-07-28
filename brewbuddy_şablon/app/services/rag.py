@@ -2,12 +2,14 @@ import asyncio
 from operator import itemgetter
 from pathlib import Path
 from app.core.config import settings
-from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_postgres import PGVector
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
-from langchain_core.runnables import RunnableParallel
 from sqlalchemy.ext.asyncio import create_async_engine
+
+from app.services.hybrid_retriever import get_bm25_retriever, ReciprocalRankFusionRetriever
+from app.services.query_rewriter import zenginlestirilmis_sorgu_uret
 
 DATA_DIR = Path(__file__).parent.parent.parent / "data"
 
@@ -44,6 +46,8 @@ def get_pgvector_store(embeddings, connection_url=None):
 
 def format_docs(docs):
     """Doküman listesini tek bir metin halinde birleştirir."""
+    if not docs:
+        return ""
     return "\n\n".join(doc.page_content for doc in docs)
 
 
@@ -59,55 +63,45 @@ def format_gecmis(gecmis):
 
 async def answer(soru, store, gecmis=None, kaynak=None):
     """
-    Soruyu RAG zincirine besleyerek yanıtlar ve kaynak gösterimini (citation) döner.
-    Gerektiğinde 'kaynak' filtresi uygular. Fallback desteği içerir.
+    Soruyu Hibrit RAG zincirine (Query Rewriting + BM25 + PGVector RRF Fusion) besleyerek yanıtlar.
     """
     try:
         gecmis_str = format_gecmis(gecmis)
         
-        # T13 MMR Konfigürasyonu: Sadece kaynak yorumlar olduğunda MMR açıyoruz
-        if kaynak == "yorumlar":
-            retriever = store.as_retriever(
-                search_type="mmr",
-                search_kwargs={"k": 4, "fetch_k": 20, "filter": {"kaynak": "yorumlar"}}
-            )
-        else:
-            search_kwargs = {}
-            if kaynak:
-                search_kwargs["filter"] = {"kaynak": kaynak}
-            retriever = store.as_retriever(search_type="similarity", search_kwargs=search_kwargs)
+        # 1. Sorgu Zenginleştirme (Query Rewriting)
+        arama_sorgusu = await zenginlestirilmis_sorgu_uret(soru, gecmis_str)
+
+        # 2. Vektör Araması & BM25 Hibrit Arama Arayıcısı
+        search_kwargs = {}
+        if kaynak:
+            search_kwargs["filter"] = {"kaynak": kaynak}
+        
+        vector_retriever = store.as_retriever(search_type="similarity", search_kwargs=search_kwargs)
+        bm25_retriever = get_bm25_retriever()
+        
+        hybrid_retriever = ReciprocalRankFusionRetriever(
+            vector_retriever=vector_retriever,
+            bm25_retriever=bm25_retriever,
+            top_k=4,
+            kaynak_filter=kaynak
+        )
+        
+        docs = await hybrid_retriever._aget_relevant_documents(arama_sorgusu)
+        context_str = format_docs(docs)
+
         model = ChatGoogleGenerativeAI(model=settings.llm_model)
-        
-        # LCEL Paralel Zincir (T11)
-        setup_and_retrieval = RunnableParallel(
-            context=itemgetter("question") | retriever,
-            question=itemgetter("question"),
-            gecmis=itemgetter("gecmis")
-        )
-        
-        prompt_input = {
-            "context": lambda x: format_docs(x["context"]),
-            "question": itemgetter("question"),
-            "gecmis": itemgetter("gecmis")
-        }
-        chain = (
-            setup_and_retrieval
-            | {
-                "cevap": prompt_input | PROMPT | model | StrOutputParser(),
-                "docs": itemgetter("context")
-            }
-        )
-        
-        res = await asyncio.wait_for(
-            chain.ainvoke({"question": soru, "gecmis": gecmis_str}),
+        chain = PROMPT | model | StrOutputParser()
+
+        res_text = await asyncio.wait_for(
+            chain.ainvoke({"context": context_str, "question": soru, "gecmis": gecmis_str}),
             timeout=settings.llm_timeout_sn
         )
         
-        # Kaynakları biçimlendirme (T11)
+        # Kaynakları biçimlendirme
         kaynaklar = []
-        cevap_temiz = res["cevap"].strip().lower()
+        cevap_temiz = res_text.strip().lower()
         if "bu bilgi elimde yok" not in cevap_temiz and "belgelerimde yer almıyor" not in cevap_temiz:
-            for doc in res["docs"]:
+            for doc in docs:
                 k_adi = doc.metadata.get("kaynak", "bilinmiyor")
                 parca = doc.page_content[:80] + "..." if len(doc.page_content) > 80 else doc.page_content
                 item = {"kaynak": k_adi, "parca": parca}
@@ -115,7 +109,7 @@ async def answer(soru, store, gecmis=None, kaynak=None):
                     kaynaklar.append(item)
                 
         return {
-            "cevap": res["cevap"],
+            "cevap": res_text,
             "kaynaklar": kaynaklar
         }
     except Exception:
@@ -128,28 +122,33 @@ async def answer(soru, store, gecmis=None, kaynak=None):
 
 async def answer_stream(soru, store, gecmis=None, kaynak=None):
     """
-    Soruyu RAG zincirine besleyerek akış (streaming) yanıtı üretir (astream).
+    Soruyu Hibrit RAG zincirine besleyerek akış (streaming) yanıtı üretir.
     """
     try:
         gecmis_str = format_gecmis(gecmis)
         
-        if kaynak == "yorumlar":
-            retriever = store.as_retriever(
-                search_type="mmr",
-                search_kwargs={"k": 4, "fetch_k": 20, "filter": {"kaynak": "yorumlar"}}
-            )
-        else:
-            search_kwargs = {}
-            if kaynak:
-                search_kwargs["filter"] = {"kaynak": kaynak}
-            retriever = store.as_retriever(search_type="similarity", search_kwargs=search_kwargs)
+        # 1. Sorgu Zenginleştirme (Query Rewriting)
+        arama_sorgusu = await zenginlestirilmis_sorgu_uret(soru, gecmis_str)
+
+        # 2. Vektör Araması & BM25 Hibrit Arama
+        search_kwargs = {}
+        if kaynak:
+            search_kwargs["filter"] = {"kaynak": kaynak}
             
-        model = ChatGoogleGenerativeAI(model=settings.llm_model)
+        vector_retriever = store.as_retriever(search_type="similarity", search_kwargs=search_kwargs)
+        bm25_retriever = get_bm25_retriever()
+
+        hybrid_retriever = ReciprocalRankFusionRetriever(
+            vector_retriever=vector_retriever,
+            bm25_retriever=bm25_retriever,
+            top_k=4,
+            kaynak_filter=kaynak
+        )
         
-        # Dokümanları çekiyoruz
-        docs = await retriever.ainvoke(soru)
+        docs = await hybrid_retriever._aget_relevant_documents(arama_sorgusu)
         context_str = format_docs(docs)
         
+        model = ChatGoogleGenerativeAI(model=settings.llm_model)
         chain = PROMPT | model | StrOutputParser()
         
         full_text = ""

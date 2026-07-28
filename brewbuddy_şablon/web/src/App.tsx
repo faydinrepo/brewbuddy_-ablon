@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import type { FormEvent } from 'react'
-import { chatStream, reset, fetchSessions, fetchSessionHistory, transcribeAudio } from './api'
+import { chatStream, reset, fetchSessions, fetchSessionHistory, transcribeAudio, uploadDocument } from './api'
 import type { Kaynak, OturumOzet } from './api'
 
 type Mesaj = {
@@ -83,6 +83,13 @@ export default function App() {
   const [sesSeviyesi, setSesSeviyesi] = useState<number>(0)
   const [sesCozumluyor, setSesCozumluyor] = useState<boolean>(false)
   const [mevcutGirdiSesliMi, setMevcutGirdiSesliMi] = useState<boolean>(false)
+
+  // Step B: Admin Belge Yükleme Modal State'leri
+  const [ingestModalAcik, setIngestModalAcik] = useState<boolean>(false)
+  const [ingestDosya, setIngestDosya] = useState<File | null>(null)
+  const [ingestKaynak, setIngestKaynak] = useState<string>('kilavuz')
+  const [ingestYukleniyor, setIngestYukleniyor] = useState<boolean>(false)
+  const [ingestMesaj, setIngestMesaj] = useState<string | null>(null)
 
   // Referanslar
   const timerRef = useRef<number | null>(null)
@@ -311,6 +318,24 @@ export default function App() {
     }
   }
 
+  const handleBelgeYukleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!ingestDosya) return
+
+    setIngestYukleniyor(true)
+    setIngestMesaj(null)
+
+    try {
+      const res = await uploadDocument(ingestDosya, ingestKaynak)
+      setIngestMesaj(`✅ "${res.dosya}" başarıyla yüklendi ve ${res.chunk_sayisi} parçaya bölünüp PGVector + BM25 veritabanına indekslendi!`)
+      setIngestDosya(null)
+    } catch (err: any) {
+      setIngestMesaj(`❌ Hata: ${err.message || 'Belge yüklenemedi.'}`)
+    } finally {
+      setIngestYukleniyor(false)
+    }
+  }
+
   const handleGonder = async (e: FormEvent) => {
     e.preventDefault()
     if (dinliyor) {
@@ -496,6 +521,132 @@ export default function App() {
         </span>
       </button>
 
+      {/* Step B: Admin Belge Yükleme Modalı */}
+      {ingestModalAcik && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            backgroundColor: 'rgba(0,0,0,0.6)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 2000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: isDark ? '#1e293b' : '#ffffff',
+              border: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(217,119,6,0.3)',
+              borderRadius: '20px',
+              padding: '24px 28px',
+              width: '90%',
+              maxWidth: '480px',
+              boxShadow: '0 12px 36px rgba(0,0,0,0.4)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '700', color: isDark ? '#ffffff' : '#431407' }}>
+                📁 Dinamik Belge Yükleme Paneli
+              </h3>
+              <button
+                onClick={() => { setIngestModalAcik(false); setIngestMesaj(null); }}
+                style={{ border: 'none', background: 'transparent', fontSize: '20px', cursor: 'pointer', color: isDark ? '#94a3b8' : '#78350f' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <p style={{ fontSize: '13px', color: isDark ? '#cbd5e1' : '#57534e', lineHeight: '1.5' }}>
+              PDF veya TXT formatındaki belgeleri sisteme yükleyip anında PGVector ve BM25 veritabanına indeksleyebilirsiniz.
+            </p>
+
+            <form onSubmit={handleBelgeYukleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: isDark ? '#94a3b8' : '#78350f', display: 'block', marginBottom: '6px' }}>
+                  Kaynak Türü:
+                </label>
+                <select
+                  value={ingestKaynak}
+                  onChange={(e) => setIngestKaynak(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(217,119,6,0.3)',
+                    backgroundColor: isDark ? 'rgba(15,23,42,0.8)' : '#ffffff',
+                    color: isDark ? '#ffffff' : '#292524',
+                    fontSize: '13.5px'
+                  }}
+                >
+                  <option value="kilavuz">Kılavuz (Kullanım Rehberi)</option>
+                  <option value="sss">SSS (Sıkça Sorulan Sorular)</option>
+                  <option value="urun">Ürün Bilgisi</option>
+                  <option value="yorumlar">Müşteri Yorumları</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: isDark ? '#94a3b8' : '#78350f', display: 'block', marginBottom: '6px' }}>
+                  Dosya Seç (.pdf, .txt, .md):
+                </label>
+                <input
+                  type="file"
+                  accept=".pdf,.txt,.md"
+                  onChange={(e) => setIngestDosya(e.target.files?.[0] || null)}
+                  style={{
+                    width: '100%',
+                    padding: '8px',
+                    fontSize: '13px',
+                    color: isDark ? '#ffffff' : '#292524'
+                  }}
+                />
+              </div>
+
+              {ingestMesaj && (
+                <div
+                  style={{
+                    padding: '10px 14px',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
+                    backgroundColor: ingestMesaj.startsWith('✅') ? (isDark ? 'rgba(34,197,94,0.15)' : 'rgba(34,197,94,0.12)') : 'rgba(239,68,68,0.15)',
+                    color: ingestMesaj.startsWith('✅') ? '#4ade80' : '#ef4444',
+                    border: ingestMesaj.startsWith('✅') ? '1px solid rgba(34,197,94,0.3)' : '1px solid rgba(239,68,68,0.3)'
+                  }}
+                >
+                  {ingestMesaj}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={!ingestDosya || ingestYukleniyor}
+                style={{
+                  padding: '12px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: ingestDosya && !ingestYukleniyor ? 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)' : 'rgba(148,163,184,0.3)',
+                  color: '#ffffff',
+                  fontWeight: '700',
+                  fontSize: '14px',
+                  cursor: ingestDosya && !ingestYukleniyor ? 'pointer' : 'not-allowed',
+                  boxShadow: ingestDosya && !ingestYukleniyor ? '0 4px 14px rgba(37,99,235,0.4)' : 'none'
+                }}
+              >
+                {ingestYukleniyor ? '⏳ İndeksleme Yapılıyor...' : 'Veritabanına İndeksle 🚀'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Step A: Sol Menü (Sidebar Drawer) */}
       <div
         style={{
@@ -640,8 +791,29 @@ export default function App() {
           </div>
         </div>
 
-        {/* Sağ Taraf: Dropdown, Sıfırla & Sağlık Göstergesi */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {/* Sağ Taraf: Dropdown, Belge Yükle, Sıfırla & Sağlık Göstergesi */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {/* Step B: Belge Yükle Butonu 📁 */}
+          <button
+            onClick={() => setIngestModalAcik(true)}
+            title="Dinamik PDF/TXT Belgesi Yükle"
+            style={{
+              padding: '8px 12px',
+              backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : 'rgba(37, 99, 235, 0.12)',
+              color: isDark ? '#60a5fa' : '#1d4ed8',
+              border: isDark ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid rgba(37, 99, 235, 0.25)',
+              borderRadius: '8px',
+              fontSize: '13px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            <span>📁</span> Belge Yükle
+          </button>
+
           {/* Kaynak Filtresi Dropdown */}
           <select
             value={seciliKaynak}

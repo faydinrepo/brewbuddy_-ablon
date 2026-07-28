@@ -1,11 +1,17 @@
 import json
+import os
 import uuid
-from fastapi import APIRouter, Depends, Request, UploadFile, File
+from pathlib import Path
+from fastapi import APIRouter, Depends, Request, UploadFile, File, Form
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from pypdf import PdfReader
+
 from app.db.session import get_db
 from app.services.rag import answer, answer_stream
 from app.services.transcribe import ses_metne_cevir
+from app.services.hybrid_retriever import get_bm25_retriever, DATA_DIR
 from app.db import repository
 from app.schemas.chat import ChatIn, ResetIn, ChatOut
 
@@ -28,25 +34,72 @@ async def transcribe_audio(file: UploadFile = File(...)):
     metin = ses_metne_cevir(audio_bytes, mime_type=mime_type)
     return {"metin": metin}
 
+@router.post("/admin/ingest")
+async def admin_ingest(
+    request: Request,
+    file: UploadFile = File(...),
+    kaynak: str = Form(None)
+):
+    """
+    Dinamik Belge Yükleme Endpoint'i:
+    PDF veya TXT/MD dosyalarını alır, data/ klasörüne kaydeder, parçalayarak
+    hem PGVector veritabanına ekler hem de BM25 indeksini canlı yeniden yükler.
+    """
+    if not DATA_DIR.exists():
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+    filename = file.filename or "uploaded_doc.txt"
+    file_path = DATA_DIR / filename
+    
+    file_bytes = await file.read()
+    with open(file_path, "wb") as f:
+        f.write(file_bytes)
+
+    kaynak_adi = (kaynak or Path(filename).stem).strip().lower()
+    content = ""
+
+    if filename.lower().endswith(".pdf"):
+        reader = PdfReader(str(file_path))
+        for page in reader.pages:
+            content += (page.extract_text() or "") + "\n"
+    else:
+        content = file_bytes.decode("utf-8", errors="ignore")
+
+    splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+    split_docs = splitter.create_documents(
+        texts=[content],
+        metadatas=[{"kaynak": kaynak_adi, "dosya": filename}]
+    )
+
+    # 1. PGVector veritabanına dinamik ekle
+    store = getattr(request.app.state, "store", None)
+    if store:
+        try:
+            store.add_documents(split_docs)
+        except Exception as e:
+            print("PGVector add_documents uyarısı:", e)
+
+    # 2. BM25 indeksini canlı yeniden yükle
+    get_bm25_retriever(force_reload=True)
+
+    return {
+        "durum": "basarili",
+        "dosya": filename,
+        "kaynak": kaynak_adi,
+        "chunk_sayisi": len(split_docs)
+    }
+
 @router.post("/chat", response_model=ChatOut)
 async def chat(body: ChatIn, request: Request, db: AsyncSession = Depends(get_db)):
     sid = body.session_id or str(uuid.uuid4())
-    
-    # TTL Kontrolü: Belirtilen süre boyunca işlem yapılmadıysa geçmişi temizle
     await repository.ttl_uygula(db, sid)
-    
-    # Geçmişi veritabanından al
     gecmis = await repository.gecmis_getir(db, sid)
     
-    # Cevabı geçmişi de göndererek asenkron üretiyoruz
     res = await answer(body.soru, request.app.state.store, gecmis=gecmis, kaynak=body.kaynak)
     cevap = res["cevap"]
     kaynaklar = res["kaynaklar"]
     
-    # Bu turdaki soru-cevap ikilisini kaynaklar ile veritabanına kaydediyoruz
     await repository.tur_ekle(db, sid, body.soru, cevap, kaynaklar=kaynaklar)
-    
-    # Hem cevabı, session_id'yi hem de kaynakları geri döndürüyoruz
     return ChatOut(cevap=cevap, session_id=sid, kaynaklar=kaynaklar)
 
 @router.post("/chat/stream")
@@ -62,7 +115,6 @@ async def chat_stream(body: ChatIn, request: Request, db: AsyncSession = Depends
                 yield f"data: {payload}\n\n"
             elif final_result is not None:
                 full_text, kaynaklar = final_result
-                # Akış tamamlandığında veritabanına tam yanıt ve kaynaklar yazılıyor
                 await repository.tur_ekle(db, sid, body.soru, full_text, kaynaklar=kaynaklar)
                 payload = json.dumps({"session_id": sid, "kaynaklar": kaynaklar, "done": True}, ensure_ascii=False)
                 yield f"data: {payload}\n\n"

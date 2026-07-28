@@ -15,6 +15,25 @@ export type OturumOzet = {
   son_erisim: string | null
 }
 
+export async function uploadDocument(file: File, kaynak?: string): Promise<{ durum: string; dosya: string; kaynak: string; chunk_sayisi: number }> {
+  const formData = new FormData()
+  formData.append('file', file)
+  if (kaynak) {
+    formData.append('kaynak', kaynak)
+  }
+
+  const res = await fetch('/v1/admin/ingest', {
+    method: 'POST',
+    body: formData,
+  })
+
+  if (!res.ok) {
+    throw new Error('Belge yüklenirken sunucu hatası oluştu.')
+  }
+
+  return res.json()
+}
+
 export async function transcribeAudio(audioBlob: Blob): Promise<string> {
   const formData = new FormData()
   formData.append('file', audioBlob, 'kayit.webm')
