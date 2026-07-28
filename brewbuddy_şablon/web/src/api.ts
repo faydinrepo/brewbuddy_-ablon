@@ -9,6 +9,55 @@ export type ChatOut = {
   kaynaklar: Kaynak[]
 }
 
+export type OturumOzet = {
+  session_id: string
+  baslik: string
+  son_erisim: string | null
+}
+
+export async function transcribeAudio(audioBlob: Blob): Promise<string> {
+  const formData = new FormData()
+  formData.append('file', audioBlob, 'kayit.webm')
+
+  const res = await fetch('/v1/transcribe', {
+    method: 'POST',
+    body: formData,
+  })
+
+  if (!res.ok) {
+    throw new Error('Ses çözümlenemedi.')
+  }
+
+  const data = await res.json()
+  return data.metin || ''
+}
+
+export async function fetchSessions(): Promise<OturumOzet[]> {
+  try {
+    const res = await fetch('/v1/sessions')
+    if (res.ok) {
+      const data = await res.json()
+      return data.oturumlar || []
+    }
+  } catch (e) {
+    console.error('Oturumlar getirilemedi:', e)
+  }
+  return []
+}
+
+export async function fetchSessionHistory(sessionId: string): Promise<{ rol: 'kullanici' | 'asistan'; metin: string; kaynaklar?: Kaynak[] }[]> {
+  try {
+    const res = await fetch(`/v1/history/${sessionId}`)
+    if (res.ok) {
+      const data = await res.json()
+      return data.mesajlar || []
+    }
+  } catch (e) {
+    console.error('Oturum detay getirilemedi:', e)
+  }
+  return []
+}
+
 export async function chat(
   soru: string,
   sessionId: string | null = null,

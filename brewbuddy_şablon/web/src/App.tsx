@@ -1,11 +1,12 @@
 import { useEffect, useState, useRef } from 'react'
 import type { FormEvent } from 'react'
-import { chatStream, reset } from './api'
-import type { Kaynak } from './api'
+import { chatStream, reset, fetchSessions, fetchSessionHistory, transcribeAudio } from './api'
+import type { Kaynak, OturumOzet } from './api'
 
 type Mesaj = {
   rol: 'kullanici' | 'asistan'
   metin: string
+  sesliMi?: boolean
   kaynaklar?: Kaynak[]
 }
 
@@ -15,12 +16,15 @@ function metniFormatla(metin: string): string {
   return temizYildiz
     .split('\n')
     .map((satir) => {
-      const trimmed = satir.trim()
+      let trimmed = satir.trim()
+      if (trimmed.startsWith('#')) {
+        trimmed = trimmed.replace(/^#+\s*/, '')
+      }
       if (trimmed.startsWith('*')) {
         const icerik = trimmed.replace(/^\*+\s*/, '')
         return `• ${icerik}`
       }
-      return satir
+      return trimmed
     })
     .join('\n')
 }
@@ -71,14 +75,34 @@ export default function App() {
   const [seciliKaynak, setSeciliKaynak] = useState<string>('')
   const [hata, setHata] = useState<string | null>(null)
   const [tema, setTema] = useState<'karanlik' | 'aydinlik'>('karanlik')
+  
+  // Step A: Sol Menü & Sesli Komut State'leri
+  const [sidebarAcik, setSidebarAcik] = useState<boolean>(false)
+  const [oturumlar, setOturumlar] = useState<OturumOzet[]>([])
+  const [dinliyor, setDinliyor] = useState<boolean>(false)
+  const [sesSeviyesi, setSesSeviyesi] = useState<number>(0)
+  const [sesCozumluyor, setSesCozumluyor] = useState<boolean>(false)
+  const [mevcutGirdiSesliMi, setMevcutGirdiSesliMi] = useState<boolean>(false)
 
   // Referanslar
   const timerRef = useRef<number | null>(null)
   const hataTimerRef = useRef<number | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const mainRef = useRef<HTMLElement>(null)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const audioChunksRef = useRef<Blob[]>([])
+  const audioContextRef = useRef<AudioContext | null>(null)
+  const mediaStreamRef = useRef<MediaStream | null>(null)
+  const animFrameRef = useRef<number | null>(null)
+  const dinliyorRef = useRef<boolean>(false)
 
-  // Sayfa açılışında sağlık kontrolü, localStorage'dan session ve tema okuma
+  // Oturum listesini yenile
+  const yenileOturumlar = async () => {
+    const list = await fetchSessions()
+    setOturumlar(list)
+  }
+
+  // Sayfa açılışında sağlık kontrolü, localStorage'dan session, oturumlar ve tema okuma
   useEffect(() => {
     fetch('/health')
       .then((res) => {
@@ -95,6 +119,11 @@ export default function App() {
     const kayitliSession = localStorage.getItem('brewbuddy_session')
     if (kayitliSession) {
       setSessionId(kayitliSession)
+      fetchSessionHistory(kayitliSession).then((his) => {
+        if (his && his.length > 0) {
+          setMesajlar(his.map(m => ({ ...m, metin: metniFormatla(m.metin) })))
+        }
+      })
     }
 
     const kayitliTema = localStorage.getItem('brewbuddy_tema') as 'karanlik' | 'aydinlik' | null
@@ -102,9 +131,12 @@ export default function App() {
       setTema(kayitliTema)
     }
 
+    yenileOturumlar()
+
     return () => {
       if (timerRef.current) clearInterval(timerRef.current)
       if (hataTimerRef.current) clearTimeout(hataTimerRef.current)
+      sesDinlemeyiDurdur()
     }
   }, [])
 
@@ -139,13 +171,156 @@ export default function App() {
     if (hataTimerRef.current) clearTimeout(hataTimerRef.current)
     hataTimerRef.current = window.setTimeout(() => {
       setHata(null)
-    }, 5000)
+    }, 10000)
+  }
+
+  const sesDinlemeyiDurdur = () => {
+    dinliyorRef.current = false
+    setDinliyor(false)
+    setSesSeviyesi(0)
+
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try { mediaRecorderRef.current.stop() } catch (e) {}
+    }
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((track) => track.stop())
+      mediaStreamRef.current = null
+    }
+    if (audioContextRef.current) {
+      try { audioContextRef.current.close() } catch (e) {}
+      audioContextRef.current = null
+    }
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current)
+      animFrameRef.current = null
+    }
+  }
+
+  // MediaRecorder + Otomatik Sessizlik Algılama (VAD) + Gemini Transcribe Yöntemi
+  const handleSesleDinle = async () => {
+    if (dinliyor) {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop()
+      }
+      return
+    }
+
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Tarayıcınız mediaDevices/getUserMedia erişimini kısıtlıyor.')
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      mediaStreamRef.current = stream
+      audioChunksRef.current = []
+
+      // 1. Ses Seviyesi VU Meter & Otomatik Sessizlik Algılama
+      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)()
+      audioContextRef.current = audioCtx
+      const analyser = audioCtx.createAnalyser()
+      analyser.fftSize = 256
+      const source = audioCtx.createMediaStreamSource(stream)
+      source.connect(analyser)
+
+      const dataArray = new Uint8Array(analyser.frequencyBinCount)
+      dinliyorRef.current = true
+      setDinliyor(true)
+
+      let sonKonusmaZamani = Date.now()
+      let konusmaBasladiMi = false
+
+      const olc = () => {
+        if (!dinliyorRef.current) return
+        analyser.getByteFrequencyData(dataArray)
+        let total = 0
+        for (let i = 0; i < dataArray.length; i++) {
+          total += dataArray[i]
+        }
+        const avg = total / dataArray.length
+        const sev = Math.min(100, Math.round((avg / 128) * 100))
+        setSesSeviyesi(sev)
+
+        // VAD: Kullanıcı konuştuğunda zamanı güncelle, durunca 1.3sn sonra kaydı otomatik bitir
+        if (sev > 12) {
+          konusmaBasladiMi = true
+          sonKonusmaZamani = Date.now()
+        } else if (konusmaBasladiMi) {
+          if (Date.now() - sonKonusmaZamani > 1300) {
+            if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+              mediaRecorderRef.current.stop()
+            }
+            return
+          }
+        }
+
+        animFrameRef.current = requestAnimationFrame(olc)
+      }
+      olc()
+
+      // 2. Hafif & Hızlı Opus Sıkıştırması ile MediaRecorder
+      const options: MediaRecorderOptions = { audioBitsPerSecond: 32000 }
+      if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+        options.mimeType = 'audio/webm;codecs=opus'
+      }
+
+      const mediaRecorder = new MediaRecorder(stream, options)
+      mediaRecorderRef.current = mediaRecorder
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) {
+          audioChunksRef.current.push(e.data)
+        }
+      }
+
+      mediaRecorder.onstop = async () => {
+        const mimeType = mediaRecorder.mimeType || 'audio/webm'
+        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType })
+        sesDinlemeyiDurdur()
+
+        if (audioBlob.size > 0) {
+          setSesCozumluyor(true)
+          try {
+            const metin = await transcribeAudio(audioBlob)
+            if (metin) {
+              setMevcutGirdiSesliMi(true)
+              setGirdi((prev) => {
+                const temiz = prev.trim()
+                return temiz ? `${temiz} ${metin}` : metin
+              })
+            } else {
+              hatayiGoster('Ses anlaşılamadı, lütfen tekrar konuşun.')
+            }
+          } catch (err: any) {
+            console.error('Transcribe hatası:', err)
+            hatayiGoster('Ses metne çevrilirken bir hata oluştu.')
+          } finally {
+            setSesCozumluyor(false)
+          }
+        }
+      }
+
+      mediaRecorder.start()
+    } catch (micErr: any) {
+      console.error('Mikrofon erişim hatası:', micErr)
+      if (micErr.name === 'NotAllowedError' || micErr.name === 'PermissionDeniedError') {
+        hatayiGoster('🔒 Mikrofon engelli! Adres çubuğundaki kilit (🔒) simgesinden mikrofon iznini "İzin Ver" yapıp sayfayı yenileyin.')
+      } else {
+        hatayiGoster(`Mikrofon Hatası: ${micErr.name || micErr.message}`)
+      }
+      sesDinlemeyiDurdur()
+    }
   }
 
   const handleGonder = async (e: FormEvent) => {
     e.preventDefault()
+    if (dinliyor) {
+      sesDinlemeyiDurdur()
+    }
+
     const soruMetni = girdi.trim()
     if (!soruMetni || bekliyor) return
+
+    const mesajSesliMi = mevcutGirdiSesliMi
 
     // 1. Yeni soru atıldığında mevcut hata barını temizle
     setHata(null)
@@ -154,10 +329,11 @@ export default function App() {
     // Kullanıcı mesajını ve boş asistan balonunu ekrana ekle
     setMesajlar((prev) => [
       ...prev,
-      { rol: 'kullanici', metin: soruMetni },
+      { rol: 'kullanici', metin: soruMetni, sesliMi: mesajSesliMi },
       { rol: 'asistan', metin: '' },
     ])
     setGirdi('')
+    setMevcutGirdiSesliMi(false)
     setBekliyor(true)
 
     // Daktilo efekti için değişkenler
@@ -198,6 +374,7 @@ export default function App() {
           return updated
         })
         setBekliyor(false)
+        yenileOturumlar()
       }
     }, 10)
 
@@ -238,6 +415,21 @@ export default function App() {
     )
   }
 
+  const handleYeniSohbet = () => {
+    localStorage.removeItem('brewbuddy_session')
+    setSessionId(null)
+    setMesajlar([])
+    setSidebarAcik(false)
+  }
+
+  const handleOturumSec = async (sid: string) => {
+    setSessionId(sid)
+    localStorage.setItem('brewbuddy_session', sid)
+    const his = await fetchSessionHistory(sid)
+    setMesajlar(his.map(m => ({ ...m, metin: metniFormatla(m.metin) })))
+    setSidebarAcik(false)
+  }
+
   const handleSifirla = async () => {
     if (!sessionId) {
       setMesajlar([])
@@ -250,14 +442,16 @@ export default function App() {
     } catch (e: any) {
       hatayiGoster(e.message || 'Reset atılırken hata oluştu.')
     } finally {
-      localStorage.removeItem('brewbuddy_session')
-      setSessionId(null)
-      setMesajlar([])
+      handleYeniSohbet()
       setBekliyor(false)
+      yenileOturumlar()
     }
   }
 
   const isDark = tema === 'karanlik'
+
+  // Konuşmadaki en son asistan mesajının indeksini tespit et (Sadece en sonki diyaloğun kaynak kartları görünecek)
+  const sonAsistanIdx = mesajlar.reduce((lastIdx, m, idx) => (m.rol === 'asistan' ? idx : lastIdx), -1)
 
   return (
     <div
@@ -302,6 +496,86 @@ export default function App() {
         </span>
       </button>
 
+      {/* Step A: Sol Menü (Sidebar Drawer) */}
+      <div
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: sidebarAcik ? 0 : '-300px',
+          width: '280px',
+          height: '100vh',
+          backgroundColor: isDark ? '#0f172a' : '#f5f0eb',
+          borderRight: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(217, 119, 6, 0.2)',
+          zIndex: 1100,
+          transition: 'left 0.3s ease',
+          padding: '20px 16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '16px',
+          boxShadow: sidebarAcik ? '4px 0 24px rgba(0,0,0,0.3)' : 'none'
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: '700', color: isDark ? '#ffffff' : '#431407' }}>
+            📜 Geçmiş Sohbetler
+          </h2>
+          <button
+            onClick={() => setSidebarAcik(false)}
+            style={{ border: 'none', background: 'transparent', fontSize: '18px', cursor: 'pointer', color: isDark ? '#94a3b8' : '#78350f' }}
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* + Yeni Sohbet Butonu */}
+        <button
+          onClick={handleYeniSohbet}
+          style={{
+            padding: '12px',
+            borderRadius: '10px',
+            border: 'none',
+            background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+            color: '#ffffff',
+            fontWeight: '700',
+            fontSize: '14px',
+            cursor: 'pointer',
+            boxShadow: '0 4px 12px rgba(245, 158, 11, 0.3)'
+          }}
+        >
+          + Yeni Sohbet
+        </button>
+
+        {/* Oturum Listesi */}
+        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {oturumlar.length === 0 ? (
+            <span style={{ fontSize: '12px', color: isDark ? '#94a3b8' : '#78350f', textAlign: 'center', marginTop: '20px' }}>
+              Henüz kaydedilmiş sohbet yok.
+            </span>
+          ) : (
+            oturumlar.map((o) => (
+              <div
+                key={o.session_id}
+                onClick={() => handleOturumSec(o.session_id)}
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  backgroundColor: o.session_id === sessionId ? (isDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(217, 119, 6, 0.15)') : (isDark ? 'rgba(30, 41, 59, 0.6)' : '#ffffff'),
+                  border: o.session_id === sessionId ? '1px solid #f59e0b' : '1px solid transparent',
+                  cursor: 'pointer',
+                  fontSize: '13px',
+                  color: isDark ? '#f1f5f9' : '#292524',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}
+              >
+                💬 {o.baslik}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
       {/* Header - Glassmorphic Header */}
       <header
         style={{
@@ -317,8 +591,23 @@ export default function App() {
           boxShadow: isDark ? '0 8px 32px rgba(0, 0, 0, 0.25)' : '0 8px 32px rgba(180, 83, 9, 0.1)'
         }}
       >
-        {/* Logo & Başlık (Perde/Maske Sorunu Çözüldü: Net Düz Renkler) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {/* Sol Taraf: Sidebar Açma Butonu (☰) + Logo & Başlık */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <button
+            onClick={() => setSidebarAcik((prev) => !prev)}
+            title="Geçmiş Sohbetler Menüsü"
+            style={{
+              padding: '8px 12px',
+              borderRadius: '8px',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid rgba(217, 119, 6, 0.3)',
+              backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : '#ffffff',
+              color: isDark ? '#ffffff' : '#431407',
+              fontSize: '16px',
+              cursor: 'pointer'
+            }}
+          >
+            ☰
+          </button>
           <div
             style={{
               fontSize: '24px',
@@ -537,14 +826,29 @@ export default function App() {
                         : '0 4px 14px rgba(217, 119, 6, 0.35)'
                       : isDark
                       ? '0 4px 16px rgba(0, 0, 0, 0.25)'
-                      : '0 4px 16px rgba(180, 83, 9, 0.08)'
+                      : '0 4px 16px rgba(180, 83, 9, 0.08)',
+                  position: 'relative'
                 }}
               >
+                {/* Sesli Komut İkonu (Eğer mesaj sesle algılandıysa balonun içinde minik 🎙️ rozeti) */}
+                {m.rol === 'kullanici' && m.sesliMi && (
+                  <span
+                    title="Bu mesaj sesli komut ile gönderildi"
+                    style={{
+                      marginRight: '6px',
+                      fontSize: '13px',
+                      opacity: 0.9,
+                      display: 'inline-block'
+                    }}
+                  >
+                    🎙️
+                  </span>
+                )}
                 {m.metin || (m.rol === 'asistan' ? '✨ Düşünüyor...' : '')}
               </div>
 
-              {/* Kaynak Kartları (Asistan Yanıtlarında) */}
-              {m.rol === 'asistan' && m.kaynaklar && m.kaynaklar.length > 0 && (
+              {/* Kaynak Kartları: SADECE sohbetin EN SON Asistan Yanıtında Gösterilir (Önceki turlarda gizlenir) */}
+              {m.rol === 'asistan' && m.kaynaklar && m.kaynaklar.length > 0 && idx === sonAsistanIdx && (
                 <div style={{ marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <span style={{ fontSize: '11px', fontWeight: '700', color: isDark ? '#94a3b8' : '#78350f', letterSpacing: '0.5px' }}>
                     REFERANS ALINAN KAYNAKLAR:
@@ -603,14 +907,71 @@ export default function App() {
           borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(217, 119, 6, 0.2)'
         }}
       >
-        <form onSubmit={handleGonder} style={{ display: 'flex', gap: '10px' }}>
+        <form onSubmit={handleGonder} style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          {/* Step A: Sesle Dinleme Butonu 🎙️ & Canlı Ses Seviyesi (VU Meter) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <button
+              type="button"
+              onClick={handleSesleDinle}
+              disabled={sesCozumluyor}
+              title={dinliyor ? 'Konuşmayı Bitir & Yazıya Çevir' : 'Sesle Yaz (Konuşun)'}
+              style={{
+                padding: '14px 16px',
+                borderRadius: '12px',
+                border: dinliyor ? '1px solid #ef4444' : isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid rgba(217, 119, 6, 0.3)',
+                backgroundColor: dinliyor ? 'rgba(239, 68, 68, 0.9)' : isDark ? 'rgba(30, 41, 59, 0.8)' : '#ffffff',
+                color: dinliyor ? '#ffffff' : isDark ? '#f59e0b' : '#d97706',
+                fontSize: '16px',
+                cursor: sesCozumluyor ? 'wait' : 'pointer',
+                boxShadow: dinliyor ? '0 0 14px rgba(239, 68, 68, 0.6)' : 'none',
+                transition: 'all 0.2s'
+              }}
+            >
+              {sesCozumluyor ? '⏳' : dinliyor ? '🛑' : '🎙️'}
+            </button>
+
+            {/* Canlı Ses Düzeyi Çubuğu (Sesiniz Mikrofona Ulaştıkça Yeşil Dolacak) */}
+            {dinliyor && (
+              <div
+                title={`Ses Seviyeniz: %${sesSeviyesi}`}
+                style={{
+                  width: '6px',
+                  height: '40px',
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                  borderRadius: '3px',
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  overflow: 'hidden'
+                }}
+              >
+                <div
+                  style={{
+                    width: '100%',
+                    height: `${sesSeviyesi}%`,
+                    backgroundColor: sesSeviyesi > 15 ? '#22c55e' : '#f59e0b',
+                    transition: 'height 0.05s ease'
+                  }}
+                />
+              </div>
+            )}
+          </div>
+
           <input
             ref={inputRef}
             type="text"
-            placeholder="Kahve makineniz hakkında bir şey sorun... (Örn: E01 hatası nedir?)"
+            placeholder={
+              sesCozumluyor
+                ? '⏳ Sesiniz Gemini 2.5 Yapay Zekası Tarafından Metne Çevriliyor...'
+                : dinliyor
+                ? '🔴 Konuşun... Sustuğunuzda (1.3sn) Otomatik Tamamlanacak!'
+                : 'Kahve makineniz hakkında bir şey sorun... (Örn: E01 hatası nedir?)'
+            }
             value={girdi}
-            onChange={(e) => setGirdi(e.target.value)}
-            disabled={bekliyor}
+            onChange={(e) => {
+              setGirdi(e.target.value)
+              if (!e.target.value) setMevcutGirdiSesliMi(false)
+            }}
+            disabled={bekliyor || sesCozumluyor}
             style={{
               flex: 1,
               padding: '14px 18px',
@@ -624,23 +985,23 @@ export default function App() {
           />
           <button
             type="submit"
-            disabled={bekliyor || !girdi.trim()}
+            disabled={bekliyor || sesCozumluyor || !girdi.trim()}
             style={{
               padding: '14px 24px',
               background:
-                bekliyor || !girdi.trim()
+                bekliyor || sesCozumluyor || !girdi.trim()
                   ? isDark
                     ? 'rgba(148, 163, 184, 0.2)'
                     : 'rgba(217, 119, 6, 0.2)'
                   : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-              color: bekliyor || !girdi.trim() ? (isDark ? '#94a3b8' : '#a16207') : '#ffffff',
+              color: bekliyor || sesCozumluyor || !girdi.trim() ? (isDark ? '#94a3b8' : '#a16207') : '#ffffff',
               border: 'none',
               borderRadius: '12px',
               fontSize: '14.5px',
               fontWeight: '600',
-              cursor: bekliyor || !girdi.trim() ? 'not-allowed' : 'pointer',
+              cursor: bekliyor || sesCozumluyor || !girdi.trim() ? 'not-allowed' : 'pointer',
               boxShadow:
-                bekliyor || !girdi.trim()
+                bekliyor || sesCozumluyor || !girdi.trim()
                   ? 'none'
                   : '0 4px 14px rgba(245, 158, 11, 0.4)',
               transition: 'all 0.2s'

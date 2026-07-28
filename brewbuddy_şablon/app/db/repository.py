@@ -18,7 +18,45 @@ async def gecmis_getir(db: AsyncSession, sid: str) -> list[tuple[str, str]]:
     turlar_list.reverse()
     return [(t.soru, t.cevap) for t in turlar_list]
 
-async def tur_ekle(db: AsyncSession, sid: str, soru: str, cevap: str):
+async def oturumlari_getir(db: AsyncSession) -> list[dict]:
+    # Tüm oturumları son erişim tarihine göre getir
+    result = await db.execute(
+        select(Konusma).order_by(Konusma.son_erisim.desc())
+    )
+    konusmalar = result.scalars().all()
+    
+    oturum_listesi = []
+    for k in konusmalar:
+        # İlk yaptığı soruyu başlık olarak al
+        tur_res = await db.execute(
+            select(Tur.soru)
+            .where(Tur.konusma_id == k.id)
+            .order_by(Tur.olusturuldu.asc())
+            .limit(1)
+        )
+        ilk_soru = tur_res.scalar_one_or_none() or "Yeni Sohbet"
+        oturum_listesi.append({
+            "session_id": k.id,
+            "baslik": ilk_soru[:30] + ("..." if len(ilk_soru) > 30 else ""),
+            "son_erisim": k.son_erisim.isoformat() if k.son_erisim else None
+        })
+    return oturum_listesi
+
+async def oturum_detay_getir(db: AsyncSession, sid: str) -> list[dict]:
+    # Bir oturuma ait tüm mesajları kronolojik sırayla getir
+    result = await db.execute(
+        select(Tur)
+        .where(Tur.konusma_id == sid)
+        .order_by(Tur.olusturuldu.asc())
+    )
+    turlar = result.scalars().all()
+    mesajlar = []
+    for t in turlar:
+        mesajlar.append({"rol": "kullanici", "metin": t.soru})
+        mesajlar.append({"rol": "asistan", "metin": t.cevap, "kaynaklar": t.kaynaklar})
+    return mesajlar
+
+async def tur_ekle(db: AsyncSession, sid: str, soru: str, cevap: str, kaynaklar: list = None):
     now = datetime.now()
     
     # Konusma var mı kontrol et, yoksa oluştur
@@ -31,8 +69,8 @@ async def tur_ekle(db: AsyncSession, sid: str, soru: str, cevap: str):
     else:
         konusma.son_erisim = now
     
-    # Yeni turu ekle
-    yeni_tur = Tur(konusma_id=sid, soru=soru, cevap=cevap, olusturuldu=now)
+    # Yeni turu ekle (kaynaklar ile birlikte)
+    yeni_tur = Tur(konusma_id=sid, soru=soru, cevap=cevap, kaynaklar=kaynaklar, olusturuldu=now)
     db.add(yeni_tur)
     await db.flush()
 

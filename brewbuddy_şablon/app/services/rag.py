@@ -12,12 +12,18 @@ from sqlalchemy.ext.asyncio import create_async_engine
 DATA_DIR = Path(__file__).parent.parent.parent / "data"
 
 PROMPT = ChatPromptTemplate.from_template(
-    "Sen BrewBuddy kahve makineleri için yardımcı bir yapay zeka asistanısın. "
+    "Sen BrewBuddy kahve makineleri için nazik, bilgili ve akıllı bir yapay zeka asistanısın.\n"
     "Kullanıcı 'naber', 'selam', 'merhaba', 'nasılsın' gibi selamlaşma ifadeleri kullandığında veya kimliğini/amacını sorduğunda, "
-    "nazik, samimi ve doğal bir şekilde BrewBuddy asistanı olduğunu söyle, hal hatır sorup kahve makineniz hakkında nasıl yardımcı olabileceğini belirt.\n"
-    "Kahve makinesi, ürünler, teknik hatalar ve destek sorularında ise SADECE aşağıdaki bağlamı kullan. Bağlamda ilgili bilgi yoksa 'bu bilgi elimde yok' de.\n\n"
-    "Konuşma Geçmişi:\n{gecmis}\n"
-    "Bağlam: {context} — Soru: {question}"
+    "samimi ve doğal bir şekilde BrewBuddy asistanı olduğunu belirt ve yardımcı olabileceğini söyle.\n\n"
+    "Kullanıcı önceki mesajlar, cevap yöntemi veya konuşmanın akışı hakkında soru sorduğunda (örneğin 'bunu nasıl cevapladın', 'ne demek istedin'), "
+    "konuşma geçmişini göz önüne alarak doğal Türkçe ile açıklama yap.\n\n"
+    "Kahve makinesi, ürünler, teknik hatalar ve destek sorularında ise aşağıdaki bağlamı kullan:\n"
+    "- Çıktında KESİNLİKLE '### Soru:' gibi ham veritabanı başlıklarını veya hashtag sembollerini yineleme.\n"
+    "- Yanıtı doğrudan, anlaşılır ve Türkçe olarak ver.\n"
+    "- Bağlamda ilgili bilgi yoksa nazikçe 'Bu bilgi belgelerimde yer almıyor.' de.\n\n"
+    "Konuşma Geçmişi:\n{gecmis}\n\n"
+    "Bağlam:\n{context}\n\n"
+    "Kullanıcı Sorusu: {question}"
 )
 
 
@@ -100,7 +106,7 @@ async def answer(soru, store, gecmis=None, kaynak=None):
         # Kaynakları biçimlendirme (T11)
         kaynaklar = []
         cevap_temiz = res["cevap"].strip().lower()
-        if "bu bilgi elimde yok" not in cevap_temiz:
+        if "bu bilgi elimde yok" not in cevap_temiz and "belgelerimde yer almıyor" not in cevap_temiz:
             for doc in res["docs"]:
                 k_adi = doc.metadata.get("kaynak", "bilinmiyor")
                 parca = doc.page_content[:80] + "..." if len(doc.page_content) > 80 else doc.page_content
@@ -153,7 +159,7 @@ async def answer_stream(soru, store, gecmis=None, kaynak=None):
             
         kaynaklar = []
         cevap_temiz = full_text.strip().lower()
-        if "bu bilgi elimde yok" not in cevap_temiz:
+        if "bu bilgi elimde yok" not in cevap_temiz and "belgelerimde yer almıyor" not in cevap_temiz:
             for doc in docs:
                 k_adi = doc.metadata.get("kaynak", "bilinmiyor")
                 parca = doc.page_content[:80] + "..." if len(doc.page_content) > 80 else doc.page_content

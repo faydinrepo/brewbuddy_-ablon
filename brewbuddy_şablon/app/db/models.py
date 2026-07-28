@@ -1,5 +1,6 @@
 from datetime import datetime
-from sqlalchemy import ForeignKey
+from typing import Any
+from sqlalchemy import ForeignKey, JSON
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
@@ -18,4 +19,5 @@ class Tur(Base):                         # bir soru-cevap
     konusma_id: Mapped[str] = mapped_column(ForeignKey("konusmalar.id", ondelete="CASCADE"), nullable=False)
     soru: Mapped[str] = mapped_column(nullable=False)
     cevap: Mapped[str] = mapped_column(nullable=False)
+    kaynaklar: Mapped[Any] = mapped_column(JSON, nullable=True)
     olusturuldu: Mapped[datetime] = mapped_column(nullable=False)

@@ -1,14 +1,32 @@
 import json
 import uuid
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, UploadFile, File
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.services.rag import answer, answer_stream
+from app.services.transcribe import ses_metne_cevir
 from app.db import repository
 from app.schemas.chat import ChatIn, ResetIn, ChatOut
 
 router = APIRouter()
+
+@router.get("/sessions")
+async def get_sessions(db: AsyncSession = Depends(get_db)):
+    oturumlar = await repository.oturumlari_getir(db)
+    return {"oturumlar": oturumlar}
+
+@router.get("/history/{session_id}")
+async def get_history(session_id: str, db: AsyncSession = Depends(get_db)):
+    mesajlar = await repository.oturum_detay_getir(db, session_id)
+    return {"session_id": session_id, "mesajlar": mesajlar}
+
+@router.post("/transcribe")
+async def transcribe_audio(file: UploadFile = File(...)):
+    audio_bytes = await file.read()
+    mime_type = file.content_type or "audio/webm"
+    metin = ses_metne_cevir(audio_bytes, mime_type=mime_type)
+    return {"metin": metin}
 
 @router.post("/chat", response_model=ChatOut)
 async def chat(body: ChatIn, request: Request, db: AsyncSession = Depends(get_db)):
@@ -25,8 +43,8 @@ async def chat(body: ChatIn, request: Request, db: AsyncSession = Depends(get_db
     cevap = res["cevap"]
     kaynaklar = res["kaynaklar"]
     
-    # Bu turdaki soru-cevap ikilisini veritabanına kaydediyoruz
-    await repository.tur_ekle(db, sid, body.soru, cevap)
+    # Bu turdaki soru-cevap ikilisini kaynaklar ile veritabanına kaydediyoruz
+    await repository.tur_ekle(db, sid, body.soru, cevap, kaynaklar=kaynaklar)
     
     # Hem cevabı, session_id'yi hem de kaynakları geri döndürüyoruz
     return ChatOut(cevap=cevap, session_id=sid, kaynaklar=kaynaklar)
@@ -44,8 +62,8 @@ async def chat_stream(body: ChatIn, request: Request, db: AsyncSession = Depends
                 yield f"data: {payload}\n\n"
             elif final_result is not None:
                 full_text, kaynaklar = final_result
-                # Akış tamamlandığında veritabanına tam yanıt yazılıyor
-                await repository.tur_ekle(db, sid, body.soru, full_text)
+                # Akış tamamlandığında veritabanına tam yanıt ve kaynaklar yazılıyor
+                await repository.tur_ekle(db, sid, body.soru, full_text, kaynaklar=kaynaklar)
                 payload = json.dumps({"session_id": sid, "kaynaklar": kaynaklar, "done": True}, ensure_ascii=False)
                 yield f"data: {payload}\n\n"
 
