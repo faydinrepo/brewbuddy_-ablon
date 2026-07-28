@@ -47,6 +47,9 @@ async def client(db: AsyncSession):
     if not hasattr(app.state, "store") or app.state.store is None:
         embeddings = GoogleGenerativeAIEmbeddings(model=settings.embed_model)
         app.state.store = get_pgvector_store(embeddings)
+
+    if hasattr(app.state, "limiter"):
+        app.state.limiter.enabled = False
         
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac

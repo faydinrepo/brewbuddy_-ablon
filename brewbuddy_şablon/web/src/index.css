@@ -64,3 +64,38 @@ body {
 .status-pulse-error {
   animation: pulse-red 2s infinite;
 }
+
+/* Thanos Dust Disintegration Snap Effect */
+@keyframes dustDisintegrate {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0) rotate(0deg);
+    filter: blur(0px) contrast(100%);
+  }
+  30% {
+    opacity: 0.8;
+    transform: scale(0.98) translateY(-4px) rotate(-2deg);
+    filter: blur(1.5px) sepia(50%) hue-rotate(300deg);
+    box-shadow: 0 0 15px rgba(248, 113, 113, 0.6);
+  }
+  70% {
+    opacity: 0.4;
+    transform: scale(0.85) translateY(-14px) rotate(4deg) skewX(8deg);
+    filter: blur(6px) grayscale(80%) contrast(150%);
+    box-shadow: 0 -10px 20px rgba(239, 68, 68, 0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.5) translateY(-30px) rotate(12deg) skewX(15deg);
+    filter: blur(14px) opacity(0);
+    height: 0px;
+    margin: 0px;
+    padding: 0px;
+    box-shadow: none;
+  }
+}
+
+.dust-disintegrate {
+  animation: dustDisintegrate 0.48s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}

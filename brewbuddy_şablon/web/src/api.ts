@@ -15,6 +15,94 @@ export type OturumOzet = {
   son_erisim: string | null
 }
 
+export type Kullanici = {
+  id: number
+  eposta: string
+  ad?: string
+}
+
+export function getAuthToken(): string | null {
+  return localStorage.getItem('brewbuddy_token')
+}
+
+export function setAuthToken(token: string | null) {
+  if (token) {
+    localStorage.setItem('brewbuddy_token', token)
+  } else {
+    localStorage.removeItem('brewbuddy_token')
+  }
+}
+
+function authHeaders(): Record<string, string> {
+  const token = getAuthToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+export async function loginUser(eposta: string, sifre: string): Promise<{ access_token: string; kullanici: Kullanici }> {
+  const res = await fetch('/v1/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eposta, sifre })
+  })
+
+  if (!res.ok) {
+    const err = await res.json()
+    throw new Error(err.detail || 'Giriş yapılamadı.')
+  }
+
+  const data = await res.json()
+  setAuthToken(data.access_token)
+  return data
+}
+
+export async function registerUser(eposta: string, sifre: string, ad?: string): Promise<{ access_token: string; kullanici: Kullanici }> {
+  const res = await fetch('/v1/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eposta, sifre, ad })
+  })
+
+  if (!res.ok) {
+    const err = await res.json()
+    throw new Error(err.detail || 'Kayıt olunamadı.')
+  }
+
+  const data = await res.json()
+  setAuthToken(data.access_token)
+  return data
+}
+
+export async function fetchUsers(): Promise<{ id: number; eposta: string; ad: string; olusturuldu: string }[]> {
+  try {
+    const res = await fetch('/v1/auth/users', {
+      headers: { ...authHeaders() }
+    })
+    if (res.ok) {
+      return await res.json()
+    }
+  } catch (e) {
+    console.error('Kullanıcılar çekilemedi:', e)
+  }
+  return []
+}
+
+export async function getMe(): Promise<Kullanici | null> {
+  const token = getAuthToken()
+  if (!token) return null
+
+  try {
+    const res = await fetch('/v1/auth/me', {
+      headers: { ...authHeaders() }
+    })
+    if (res.ok) {
+      return await res.json()
+    }
+  } catch (e) {
+    console.error('Kullanıcı bilgisi çekilemedi:', e)
+  }
+  return null
+}
+
 export async function uploadDocument(file: File, kaynak?: string): Promise<{ durum: string; dosya: string; kaynak: string; chunk_sayisi: number }> {
   const formData = new FormData()
   formData.append('file', file)
@@ -24,6 +112,7 @@ export async function uploadDocument(file: File, kaynak?: string): Promise<{ dur
 
   const res = await fetch('/v1/admin/ingest', {
     method: 'POST',
+    headers: { ...authHeaders() },
     body: formData,
   })
 
@@ -40,6 +129,7 @@ export async function transcribeAudio(audioBlob: Blob): Promise<string> {
 
   const res = await fetch('/v1/transcribe', {
     method: 'POST',
+    headers: { ...authHeaders() },
     body: formData,
   })
 
@@ -51,9 +141,26 @@ export async function transcribeAudio(audioBlob: Blob): Promise<string> {
   return data.metin || ''
 }
 
+export async function deleteSession(sessionId: string): Promise<void> {
+  try {
+    const res = await fetch(`/v1/sessions/${sessionId}`, {
+      method: 'DELETE',
+      headers: { ...authHeaders() }
+    })
+    if (!res.ok) {
+      throw new Error(`Sohbet silinemedi: ${res.status}`)
+    }
+  } catch (e) {
+    console.error('Sohbet silme hatası:', e)
+    throw e
+  }
+}
+
 export async function fetchSessions(): Promise<OturumOzet[]> {
   try {
-    const res = await fetch('/v1/sessions')
+    const res = await fetch('/v1/sessions', {
+      headers: { ...authHeaders() }
+    })
     if (res.ok) {
       const data = await res.json()
       return data.oturumlar || []
@@ -66,7 +173,9 @@ export async function fetchSessions(): Promise<OturumOzet[]> {
 
 export async function fetchSessionHistory(sessionId: string): Promise<{ rol: 'kullanici' | 'asistan'; metin: string; kaynaklar?: Kaynak[] }[]> {
   try {
-    const res = await fetch(`/v1/history/${sessionId}`)
+    const res = await fetch(`/v1/history/${sessionId}`, {
+      headers: { ...authHeaders() }
+    })
     if (res.ok) {
       const data = await res.json()
       return data.mesajlar || []
@@ -88,6 +197,7 @@ export async function chat(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders()
       },
       body: JSON.stringify({
         soru,
@@ -100,7 +210,9 @@ export async function chat(
   }
 
   if (!res.ok) {
-    if (res.status === 504) {
+    if (res.status === 429) {
+      throw new Error('⚠️ Çok fazla istek gönderdiniz! Lütfen bir dakika bekleyip tekrar deneyin.')
+    } else if (res.status === 504) {
       throw new Error('Yanıt üretimi zaman aşımına uğradı, lütfen tekrar deneyin.')
     } else if (res.status === 503) {
       throw new Error('Servis geçici olarak servis dışı (veritabanı bağlantısı).')
@@ -123,6 +235,7 @@ export async function reset(sessionId: string): Promise<void> {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders()
       },
       body: JSON.stringify({
         session_id: sessionId,
@@ -155,6 +268,7 @@ export async function chatStream(
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders()
         },
         body: JSON.stringify({
           soru,
@@ -167,7 +281,9 @@ export async function chatStream(
     }
 
     if (!res.ok) {
-      if (res.status === 504) {
+      if (res.status === 429) {
+        throw new Error('⚠️ Çok fazla istek gönderdiniz! Lütfen bir dakika bekleyip tekrar deneyin.')
+      } else if (res.status === 504) {
         throw new Error('Yanıt üretimi zaman aşımına uğradı, lütfen tekrar deneyin.')
       } else if (res.status === 503) {
         throw new Error('Servis geçici olarak servis dışı (veritabanı bağlantısı).')

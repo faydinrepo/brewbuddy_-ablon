@@ -11,9 +11,16 @@ from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+
 from app.core.config import settings
+from app.core.limiter import limiter
 from app.services.rag import get_pgvector_store
 from app.api.v1.chat import router as chat_router
+from app.api.v1.auth import router as auth_router
 from app.db.session import engine
 
 logging.basicConfig(
@@ -21,7 +28,6 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
 )
 logger = logging.getLogger("brewbuddy")
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -34,6 +40,15 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.state.limiter = limiter
+app.add_middleware(SlowAPIMiddleware)
+
+@app.exception_handler(RateLimitExceeded)
+async def custom_rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        content={"hata": "⚠️ Çok fazla istek gönderdiniz! Lütfen bir dakika bekleyip tekrar deneyin."}
+    )
 
 app.add_middleware(
     CORSMiddleware,
@@ -42,10 +57,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
 @app.middleware("http")
 async def istek_id_middleware(request: Request, call_next):
-    # Her isteğe izlenebilir bir id ver, header + log satırına bas
     istek_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
     request.state.istek_id = istek_id
     logger.info("%s %s %s", istek_id, request.method, request.url.path)
@@ -53,18 +66,13 @@ async def istek_id_middleware(request: Request, call_next):
     response.headers["X-Request-ID"] = istek_id
     return response
 
-
 @app.exception_handler(TimeoutError)
 async def timeout_handler(request: Request, exc: TimeoutError):
-    # LLM zaman aşımı (T16 wait_for) → 504
     return JSONResponse(status_code=504, content={"hata": "yanıt zaman aşımına uğradı"})
-
 
 @app.exception_handler(OperationalError)
 async def db_handler(request: Request, exc: OperationalError):
-    # Postgres'e ulaşılamıyor → 503
     return JSONResponse(status_code=503, content={"hata": "veritabanına ulaşılamıyor"})
-
 
 @app.exception_handler(Exception)
 async def genel_handler(request: Request, exc: Exception):
@@ -75,16 +83,12 @@ async def genel_handler(request: Request, exc: Exception):
         content={"hata": "beklenmeyen bir hata oluştu", "istek_id": istek_id},
     )
 
-
 @app.get("/health")
 async def health():
-    # Liveness: process ayakta mı — DB'ye bakmaz
     return {"durum": "ok"}
-
 
 @app.get("/ready")
 async def ready():
-    # Readiness: DB erişilebilir + vektör deposu yüklü mü
     try:
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
@@ -94,10 +98,10 @@ async def ready():
         return JSONResponse(status_code=503, content={"durum": "vektör deposu yüklü değil"})
     return {"durum": "ok"}
 
-
+app.include_router(auth_router, prefix="/v1/auth")
 app.include_router(chat_router, prefix="/v1")
 
-# Single-Port Deployment (T28): Prod build mevcutsa web/dist klasörünü "/" köküne bağla
+# Single-Port Deployment: Prod build mevcutsa web/dist klasörünü "/" köküne bağla
 web_dist_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web", "dist")
 if os.path.exists(web_dist_path):
     app.mount("/", StaticFiles(directory=web_dist_path, html=True), name="static")

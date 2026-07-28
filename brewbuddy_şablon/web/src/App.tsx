@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import type { FormEvent } from 'react'
-import { chatStream, reset, fetchSessions, fetchSessionHistory, transcribeAudio, uploadDocument } from './api'
-import type { Kaynak, OturumOzet } from './api'
+import { chatStream, reset, fetchSessions, fetchSessionHistory, transcribeAudio, uploadDocument, loginUser, registerUser, getMe, fetchUsers, deleteSession, setAuthToken } from './api'
+import type { Kaynak, OturumOzet, Kullanici } from './api'
 
 type Mesaj = {
   rol: 'kullanici' | 'asistan'
@@ -79,6 +79,7 @@ export default function App() {
   // Step A: Sol Menü & Sesli Komut State'leri
   const [sidebarAcik, setSidebarAcik] = useState<boolean>(false)
   const [oturumlar, setOturumlar] = useState<OturumOzet[]>([])
+  const [silinenId, setSilinenId] = useState<string | null>(null)
   const [dinliyor, setDinliyor] = useState<boolean>(false)
   const [sesSeviyesi, setSesSeviyesi] = useState<number>(0)
   const [sesCozumluyor, setSesCozumluyor] = useState<boolean>(false)
@@ -90,6 +91,18 @@ export default function App() {
   const [ingestKaynak, setIngestKaynak] = useState<string>('kilavuz')
   const [ingestYukleniyor, setIngestYukleniyor] = useState<boolean>(false)
   const [ingestMesaj, setIngestMesaj] = useState<string | null>(null)
+  const [adminTab, setAdminTab] = useState<'belgeler' | 'kullanicilar'>('belgeler')
+  const [kullaniciListesi, setKullaniciListesi] = useState<{ id: number; eposta: string; ad: string; olusturuldu: string }[]>([])
+
+  // Step C: Üyelik & JWT Auth State'leri
+  const [kullanici, setKullanici] = useState<Kullanici | null>(null)
+  const [authModalAcik, setAuthModalAcik] = useState<boolean>(false)
+  const [authMod, setAuthMod] = useState<'login' | 'register'>('login')
+  const [authEposta, setAuthEposta] = useState<string>('')
+  const [authSifre, setAuthSifre] = useState<string>('')
+  const [authAd, setAuthAd] = useState<string>('')
+  const [authYukleniyor, setAuthYukleniyor] = useState<boolean>(false)
+  const [authHata, setAuthHata] = useState<string | null>(null)
 
   // Referanslar
   const timerRef = useRef<number | null>(null)
@@ -109,7 +122,7 @@ export default function App() {
     setOturumlar(list)
   }
 
-  // Sayfa açılışında sağlık kontrolü, localStorage'dan session, oturumlar ve tema okuma
+  // Sayfa açılışında sağlık kontrolü, kullanıcı girişi, localStorage'dan session ve tema okuma
   useEffect(() => {
     fetch('/health')
       .then((res) => {
@@ -123,15 +136,14 @@ export default function App() {
         setSaglik('baglanti_yok')
       })
 
-    const kayitliSession = localStorage.getItem('brewbuddy_session')
-    if (kayitliSession) {
-      setSessionId(kayitliSession)
-      fetchSessionHistory(kayitliSession).then((his) => {
-        if (his && his.length > 0) {
-          setMesajlar(his.map(m => ({ ...m, metin: metniFormatla(m.metin) })))
-        }
-      })
-    }
+    getMe().then((user) => {
+      if (user) setKullanici(user)
+    })
+
+    // Sayfa her yenilendiğinde/açıldığında sıfır temiz sohbet ile başla
+    localStorage.removeItem('brewbuddy_session')
+    setSessionId(null)
+    setMesajlar([])
 
     const kayitliTema = localStorage.getItem('brewbuddy_tema') as 'karanlik' | 'aydinlik' | null
     if (kayitliTema) {
@@ -179,6 +191,39 @@ export default function App() {
     hataTimerRef.current = window.setTimeout(() => {
       setHata(null)
     }, 10000)
+  }
+
+  const handleAuthSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setAuthYukleniyor(true)
+    setAuthHata(null)
+
+    try {
+      if (authMod === 'login') {
+        const res = await loginUser(authEposta, authSifre)
+        setKullanici(res.kullanici)
+        setAuthModalAcik(false)
+      } else {
+        const res = await registerUser(authEposta, authSifre, authAd)
+        setKullanici(res.kullanici)
+        setAuthModalAcik(false)
+      }
+      setAuthEposta('')
+      setAuthSifre('')
+      setAuthAd('')
+      yenileOturumlar()
+    } catch (err: any) {
+      setAuthHata(err.message || 'İşlem başarısız.')
+    } finally {
+      setAuthYukleniyor(false)
+    }
+  }
+
+  const handleCikisYap = () => {
+    setAuthToken(null)
+    setKullanici(null)
+    setAuthModalAcik(false)
+    handleYeniSohbet()
   }
 
   const sesDinlemeyiDurdur = () => {
@@ -455,6 +500,25 @@ export default function App() {
     setSidebarAcik(false)
   }
 
+  const handleSohbetSil = async (e: React.MouseEvent, sid: string) => {
+    e.stopPropagation()
+    setSilinenId(sid)
+    setTimeout(async () => {
+      try {
+        await deleteSession(sid)
+        if (sessionId === sid) {
+          handleYeniSohbet()
+        } else {
+          yenileOturumlar()
+        }
+      } catch (err: any) {
+        hatayiGoster('Sohbet silinemedi.')
+      } finally {
+        setSilinenId(null)
+      }
+    }, 450)
+  }
+
   const handleSifirla = async () => {
     if (!sessionId) {
       setMesajlar([])
@@ -475,15 +539,15 @@ export default function App() {
 
   const isDark = tema === 'karanlik'
 
-  // Konuşmadaki en son asistan mesajının indeksini tespit et (Sadece en sonki diyaloğun kaynak kartları görünecek)
+  // Konuşmadaki en son asistan mesajının indeksini tespit et
   const sonAsistanIdx = mesajlar.reduce((lastIdx, m, idx) => (m.rol === 'asistan' ? idx : lastIdx), -1)
 
   return (
     <div
       style={{
-        maxWidth: '900px',
+        maxWidth: '1150px',
         margin: '0 auto',
-        padding: '16px 20px',
+        padding: '16px 24px',
         height: '100vh',
         display: 'flex',
         flexDirection: 'column',
@@ -521,6 +585,179 @@ export default function App() {
         </span>
       </button>
 
+      {/* Step C: Üyelik & JWT Auth Modalı */}
+      {authModalAcik && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            backgroundColor: 'rgba(0,0,0,0.6)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 2100,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: isDark ? '#1e293b' : '#ffffff',
+              border: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(217,119,6,0.3)',
+              borderRadius: '20px',
+              padding: '24px 28px',
+              width: '90%',
+              maxWidth: '420px',
+              boxShadow: '0 12px 36px rgba(0,0,0,0.4)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '700', color: isDark ? '#ffffff' : '#431407' }}>
+                {kullanici ? '👤 Profil Hesabım' : authMod === 'login' ? '🔑 Kullanıcı Girişi' : '📝 Yeni Kayıt'}
+              </h3>
+              <button
+                onClick={() => { setAuthModalAcik(false); setAuthHata(null); }}
+                style={{ border: 'none', background: 'transparent', fontSize: '20px', cursor: 'pointer', color: isDark ? '#94a3b8' : '#78350f' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {kullanici ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ fontSize: '14px', color: isDark ? '#cbd5e1' : '#292524' }}>
+                  <strong>Ad Soyad:</strong> {kullanici.ad || 'Kullanıcı'}<br />
+                  <strong>E-Posta:</strong> {kullanici.eposta}
+                </div>
+                <button
+                  onClick={handleCikisYap}
+                  style={{
+                    padding: '12px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    backgroundColor: 'rgba(239, 68, 68, 0.9)',
+                    color: '#ffffff',
+                    fontWeight: '700',
+                    fontSize: '14px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Çıkış Yap
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {authMod === 'register' && (
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: '700', color: isDark ? '#94a3b8' : '#78350f', display: 'block', marginBottom: '4px' }}>
+                      Adınız:
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ahmet Yılmaz"
+                      value={authAd}
+                      onChange={(e) => setAuthAd(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        border: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(217,119,6,0.3)',
+                        backgroundColor: isDark ? 'rgba(15,23,42,0.8)' : '#ffffff',
+                        color: isDark ? '#ffffff' : '#292524',
+                        fontSize: '13.5px'
+                      }}
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: '700', color: isDark ? '#94a3b8' : '#78350f', display: 'block', marginBottom: '4px' }}>
+                    E-Posta Adresi:
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="ornek@email.com"
+                    value={authEposta}
+                    onChange={(e) => setAuthEposta(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(217,119,6,0.3)',
+                      backgroundColor: isDark ? 'rgba(15,23,42,0.8)' : '#ffffff',
+                      color: isDark ? '#ffffff' : '#292524',
+                      fontSize: '13.5px'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: '700', color: isDark ? '#94a3b8' : '#78350f', display: 'block', marginBottom: '4px' }}>
+                    Şifre:
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    placeholder="••••••••"
+                    value={authSifre}
+                    onChange={(e) => setAuthSifre(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(217,119,6,0.3)',
+                      backgroundColor: isDark ? 'rgba(15,23,42,0.8)' : '#ffffff',
+                      color: isDark ? '#ffffff' : '#292524',
+                      fontSize: '13.5px'
+                    }}
+                  />
+                </div>
+
+                {authHata && (
+                  <div style={{ padding: '8px 12px', borderRadius: '8px', fontSize: '12px', backgroundColor: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                    {authHata}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authYukleniyor}
+                  style={{
+                    padding: '12px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+                    color: '#ffffff',
+                    fontWeight: '700',
+                    fontSize: '14px',
+                    cursor: authYukleniyor ? 'wait' : 'pointer',
+                    boxShadow: '0 4px 12px rgba(245, 158, 11, 0.3)'
+                  }}
+                >
+                  {authYukleniyor ? '⏳ Yükleniyor...' : authMod === 'login' ? 'Giriş Yap 🔑' : 'Kayıt Ol 📝'}
+                </button>
+
+                <div style={{ textAlign: 'center', marginTop: '4px' }}>
+                  <button
+                    type="button"
+                    onClick={() => { setAuthMod((prev) => (prev === 'login' ? 'register' : 'login')); setAuthHata(null); }}
+                    style={{ border: 'none', background: 'transparent', color: isDark ? '#60a5fa' : '#1d4ed8', fontSize: '12.5px', cursor: 'pointer', textDecoration: 'underline' }}
+                  >
+                    {authMod === 'login' ? 'Hesabınız yok mu? Hemen Kaydolun' : 'Zaten hesabınız var mı? Giriş Yapın'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Step B: Admin Belge Yükleme Modalı */}
       {ingestModalAcik && (
         <div
@@ -545,7 +782,7 @@ export default function App() {
               borderRadius: '20px',
               padding: '24px 28px',
               width: '90%',
-              maxWidth: '480px',
+              maxWidth: '560px',
               boxShadow: '0 12px 36px rgba(0,0,0,0.4)',
               display: 'flex',
               flexDirection: 'column',
@@ -554,7 +791,7 @@ export default function App() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ fontSize: '18px', fontWeight: '700', color: isDark ? '#ffffff' : '#431407' }}>
-                📁 Dinamik Belge Yükleme Paneli
+                🛠️ Admin Yönetim Paneli
               </h3>
               <button
                 onClick={() => { setIngestModalAcik(false); setIngestMesaj(null); }}
@@ -564,85 +801,161 @@ export default function App() {
               </button>
             </div>
 
-            <p style={{ fontSize: '13px', color: isDark ? '#cbd5e1' : '#57534e', lineHeight: '1.5' }}>
-              PDF veya TXT formatındaki belgeleri sisteme yükleyip anında PGVector ve BM25 veritabanına indeksleyebilirsiniz.
-            </p>
-
-            <form onSubmit={handleBelgeYukleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: isDark ? '#94a3b8' : '#78350f', display: 'block', marginBottom: '6px' }}>
-                  Kaynak Türü:
-                </label>
-                <select
-                  value={ingestKaynak}
-                  onChange={(e) => setIngestKaynak(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    border: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(217,119,6,0.3)',
-                    backgroundColor: isDark ? 'rgba(15,23,42,0.8)' : '#ffffff',
-                    color: isDark ? '#ffffff' : '#292524',
-                    fontSize: '13.5px'
-                  }}
-                >
-                  <option value="kilavuz">Kılavuz (Kullanım Rehberi)</option>
-                  <option value="sss">SSS (Sıkça Sorulan Sorular)</option>
-                  <option value="urun">Ürün Bilgisi</option>
-                  <option value="yorumlar">Müşteri Yorumları</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: isDark ? '#94a3b8' : '#78350f', display: 'block', marginBottom: '6px' }}>
-                  Dosya Seç (.pdf, .txt, .md):
-                </label>
-                <input
-                  type="file"
-                  accept=".pdf,.txt,.md"
-                  onChange={(e) => setIngestDosya(e.target.files?.[0] || null)}
-                  style={{
-                    width: '100%',
-                    padding: '8px',
-                    fontSize: '13px',
-                    color: isDark ? '#ffffff' : '#292524'
-                  }}
-                />
-              </div>
-
-              {ingestMesaj && (
-                <div
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    fontSize: '12.5px',
-                    backgroundColor: ingestMesaj.startsWith('✅') ? (isDark ? 'rgba(34,197,94,0.15)' : 'rgba(34,197,94,0.12)') : 'rgba(239,68,68,0.15)',
-                    color: ingestMesaj.startsWith('✅') ? '#4ade80' : '#ef4444',
-                    border: ingestMesaj.startsWith('✅') ? '1px solid rgba(34,197,94,0.3)' : '1px solid rgba(239,68,68,0.3)'
-                  }}
-                >
-                  {ingestMesaj}
-                </div>
-              )}
-
+            {/* Admin Panel Sekme Butonları */}
+            <div style={{ display: 'flex', gap: '8px', borderBottom: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(217,119,6,0.2)', paddingBottom: '10px' }}>
               <button
-                type="submit"
-                disabled={!ingestDosya || ingestYukleniyor}
+                type="button"
+                onClick={() => setAdminTab('belgeler')}
                 style={{
-                  padding: '12px',
-                  borderRadius: '10px',
+                  flex: 1,
+                  padding: '8px 12px',
+                  borderRadius: '8px',
                   border: 'none',
-                  background: ingestDosya && !ingestYukleniyor ? 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)' : 'rgba(148,163,184,0.3)',
-                  color: '#ffffff',
+                  backgroundColor: adminTab === 'belgeler' ? '#2563eb' : 'transparent',
+                  color: adminTab === 'belgeler' ? '#ffffff' : isDark ? '#94a3b8' : '#78350f',
                   fontWeight: '700',
-                  fontSize: '14px',
-                  cursor: ingestDosya && !ingestYukleniyor ? 'pointer' : 'not-allowed',
-                  boxShadow: ingestDosya && !ingestYukleniyor ? '0 4px 14px rgba(37,99,235,0.4)' : 'none'
+                  fontSize: '13px',
+                  cursor: 'pointer'
                 }}
               >
-                {ingestYukleniyor ? '⏳ İndeksleme Yapılıyor...' : 'Veritabanına İndeksle 🚀'}
+                📁 Belge Yükle
               </button>
-            </form>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminTab('kullanicilar')
+                  fetchUsers().then(setKullaniciListesi)
+                }}
+                style={{
+                  flex: 1,
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: adminTab === 'kullanicilar' ? '#2563eb' : 'transparent',
+                  color: adminTab === 'kullanicilar' ? '#ffffff' : isDark ? '#94a3b8' : '#78350f',
+                  fontWeight: '700',
+                  fontSize: '13px',
+                  cursor: 'pointer'
+                }}
+              >
+                👥 Kayıtlı Üyeler ({kullaniciListesi.length})
+              </button>
+            </div>
+
+            {adminTab === 'belgeler' ? (
+              <>
+                <p style={{ fontSize: '13px', color: isDark ? '#cbd5e1' : '#57534e', lineHeight: '1.5' }}>
+                  PDF veya TXT formatındaki belgeleri sisteme yükleyip anında PGVector ve BM25 veritabanına indeksleyebilirsiniz.
+                </p>
+
+                <form onSubmit={handleBelgeYukleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: '700', color: isDark ? '#94a3b8' : '#78350f', display: 'block', marginBottom: '6px' }}>
+                      Kaynak Türü:
+                    </label>
+                    <select
+                      value={ingestKaynak}
+                      onChange={(e) => setIngestKaynak(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        border: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(217,119,6,0.3)',
+                        backgroundColor: isDark ? 'rgba(15,23,42,0.8)' : '#ffffff',
+                        color: isDark ? '#ffffff' : '#292524',
+                        fontSize: '13.5px'
+                      }}
+                    >
+                      <option value="kilavuz">Kılavuz (Kullanım Rehberi)</option>
+                      <option value="sss">SSS (Sıkça Sorulan Sorular)</option>
+                      <option value="urun">Ürün Bilgisi</option>
+                      <option value="yorumlar">Müşteri Yorumları</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: '700', color: isDark ? '#94a3b8' : '#78350f', display: 'block', marginBottom: '6px' }}>
+                      Dosya Seç (.pdf, .txt, .md):
+                    </label>
+                    <input
+                      type="file"
+                      accept=".pdf,.txt,.md"
+                      onChange={(e) => setIngestDosya(e.target.files?.[0] || null)}
+                      style={{
+                        width: '100%',
+                        padding: '8px',
+                        fontSize: '13px',
+                        color: isDark ? '#ffffff' : '#292524'
+                      }}
+                    />
+                  </div>
+
+                  {ingestMesaj && (
+                    <div
+                      style={{
+                        padding: '10px 14px',
+                        borderRadius: '8px',
+                        fontSize: '12.5px',
+                        backgroundColor: ingestMesaj.startsWith('✅') ? (isDark ? 'rgba(34,197,94,0.15)' : 'rgba(34,197,94,0.12)') : 'rgba(239,68,68,0.15)',
+                        color: ingestMesaj.startsWith('✅') ? '#4ade80' : '#ef4444',
+                        border: ingestMesaj.startsWith('✅') ? '1px solid rgba(34,197,94,0.3)' : '1px solid rgba(239,68,68,0.3)'
+                      }}
+                    >
+                      {ingestMesaj}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={!ingestDosya || ingestYukleniyor}
+                    style={{
+                      padding: '12px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      background: ingestDosya && !ingestYukleniyor ? 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)' : 'rgba(148,163,184,0.3)',
+                      color: '#ffffff',
+                      fontWeight: '700',
+                      fontSize: '14px',
+                      cursor: ingestDosya && !ingestYukleniyor ? 'pointer' : 'not-allowed',
+                      boxShadow: ingestDosya && !ingestYukleniyor ? '0 4px 14px rgba(37,99,235,0.4)' : 'none'
+                    }}
+                  >
+                    {ingestYukleniyor ? '⏳ İndeksleme Yapılıyor...' : 'Veritabanına İndeksle 🚀'}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <div style={{ maxHeight: '320px', overflowY: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+                  <thead>
+                    <tr style={{ borderBottom: isDark ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(217,119,6,0.3)', color: isDark ? '#f59e0b' : '#d97706' }}>
+                      <th style={{ padding: '8px' }}>#</th>
+                      <th style={{ padding: '8px' }}>Ad Soyad</th>
+                      <th style={{ padding: '8px' }}>E-Posta</th>
+                      <th style={{ padding: '8px' }}>Kayıt Tarihi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {kullaniciListesi.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} style={{ padding: '16px', textAlign: 'center', color: isDark ? '#94a3b8' : '#78350f' }}>
+                          Yükleniyor veya üye yok...
+                        </td>
+                      </tr>
+                    ) : (
+                      kullaniciListesi.map((u) => (
+                        <tr key={u.id} style={{ borderBottom: isDark ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(0,0,0,0.05)' }}>
+                          <td style={{ padding: '8px', color: isDark ? '#94a3b8' : '#78350f' }}>{u.id}</td>
+                          <td style={{ padding: '8px', color: isDark ? '#ffffff' : '#292524', fontWeight: '600' }}>{u.ad}</td>
+                          <td style={{ padding: '8px', color: isDark ? '#cbd5e1' : '#44403c' }}>{u.eposta}</td>
+                          <td style={{ padding: '8px', color: isDark ? '#94a3b8' : '#78350f', fontSize: '12px' }}>{u.olusturuldu}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -706,24 +1019,91 @@ export default function App() {
             oturumlar.map((o) => (
               <div
                 key={o.session_id}
+                className={silinenId === o.session_id ? 'dust-disintegrate' : ''}
                 onClick={() => handleOturumSec(o.session_id)}
                 style={{
-                  padding: '12px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '10px 12px',
                   borderRadius: '10px',
                   backgroundColor: o.session_id === sessionId ? (isDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(217, 119, 6, 0.15)') : (isDark ? 'rgba(30, 41, 59, 0.6)' : '#ffffff'),
                   border: o.session_id === sessionId ? '1px solid #f59e0b' : '1px solid transparent',
                   cursor: 'pointer',
                   fontSize: '13px',
-                  color: isDark ? '#f1f5f9' : '#292524',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis'
+                  color: isDark ? '#f1f5f9' : '#292524'
                 }}
               >
-                💬 {o.baslik}
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>
+                  💬 {o.baslik}
+                </span>
+                <button
+                  onClick={(e) => handleSohbetSil(e, o.session_id)}
+                  title="Bu Sohbeti Sil"
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: isDark ? '#f87171' : '#dc2626',
+                    fontSize: '14px',
+                    cursor: 'pointer',
+                    padding: '2px 6px',
+                    marginLeft: '6px',
+                    borderRadius: '4px'
+                  }}
+                >
+                  🗑️
+                </button>
               </div>
             ))
           )}
+        </div>
+
+        {/* 🛠️ Admin Yönetimi Alt Bölümü */}
+        <div style={{ borderTop: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(217,119,6,0.2)', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <span style={{ fontSize: '11px', fontWeight: '700', color: isDark ? '#94a3b8' : '#78350f', letterSpacing: '0.5px' }}>
+            🛠️ ADMİN YÖNETİMİ
+          </span>
+          <button
+            onClick={() => { setAdminTab('belgeler'); setIngestModalAcik(true); setSidebarAcik(false); }}
+            style={{
+              padding: '8px 12px',
+              borderRadius: '8px',
+              border: isDark ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid rgba(37, 99, 235, 0.25)',
+              backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : 'rgba(37, 99, 235, 0.12)',
+              color: isDark ? '#60a5fa' : '#1d4ed8',
+              fontSize: '12.5px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            📁 Belge Yükle
+          </button>
+          <button
+            onClick={() => {
+              setAdminTab('kullanicilar')
+              fetchUsers().then(setKullaniciListesi)
+              setIngestModalAcik(true)
+              setSidebarAcik(false)
+            }}
+            style={{
+              padding: '8px 12px',
+              borderRadius: '8px',
+              border: isDark ? '1px solid rgba(34, 197, 94, 0.3)' : '1px solid rgba(22, 163, 74, 0.25)',
+              backgroundColor: isDark ? 'rgba(34, 197, 94, 0.15)' : 'rgba(22, 163, 74, 0.12)',
+              color: isDark ? '#4ade80' : '#15803d',
+              fontSize: '12.5px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            👥 Kayıtlı Üyeler
+          </button>
         </div>
       </div>
 
@@ -760,48 +1140,59 @@ export default function App() {
             ☰
           </button>
           <div
+            onClick={handleYeniSohbet}
+            title="Yeni Sohbet Başlat"
             style={{
-              fontSize: '24px',
-              background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-              width: '40px',
-              height: '40px',
-              borderRadius: '10px',
+              cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 4px 12px rgba(245, 158, 11, 0.3)'
+              gap: '10px'
             }}
           >
-            ☕
-          </div>
-          <div>
-            <h1
+            <div
               style={{
-                fontFamily: "'Outfit', sans-serif",
-                fontSize: '20px',
-                fontWeight: '700',
-                color: isDark ? '#ffffff' : '#431407'
+                fontSize: '24px',
+                background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+                width: '40px',
+                height: '40px',
+                borderRadius: '10px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 4px 12px rgba(245, 158, 11, 0.3)'
               }}
             >
-              BrewBuddy AI
-            </h1>
-            <span style={{ fontSize: '11px', color: isDark ? '#94a3b8' : '#78350f', display: 'block' }}>
-              Kahve Makinesi Asistanı
-            </span>
+              ☕
+            </div>
+            <div>
+              <h1
+                style={{
+                  fontFamily: "'Outfit', sans-serif",
+                  fontSize: '20px',
+                  fontWeight: '700',
+                  color: isDark ? '#ffffff' : '#431407'
+                }}
+              >
+                BrewBuddy AI
+              </h1>
+              <span style={{ fontSize: '11px', color: isDark ? '#94a3b8' : '#78350f', display: 'block' }}>
+                Kahve Makinesi Asistanı
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Sağ Taraf: Dropdown, Belge Yükle, Sıfırla & Sağlık Göstergesi */}
+        {/* Sağ Taraf: Profil/Auth, Belge Yükle, Dropdown, Sıfırla & Sağlık Göstergesi */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {/* Step B: Belge Yükle Butonu 📁 */}
+          {/* Step C: Üyelik / Profil Butonu 👤 */}
           <button
-            onClick={() => setIngestModalAcik(true)}
-            title="Dinamik PDF/TXT Belgesi Yükle"
+            onClick={() => setAuthModalAcik(true)}
+            title={kullanici ? `Oturum Açan: ${kullanici.eposta}` : 'Giriş Yap veya Kaydol'}
             style={{
               padding: '8px 12px',
-              backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : 'rgba(37, 99, 235, 0.12)',
-              color: isDark ? '#60a5fa' : '#1d4ed8',
-              border: isDark ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid rgba(37, 99, 235, 0.25)',
+              backgroundColor: kullanici ? (isDark ? 'rgba(34,197,94,0.15)' : 'rgba(22,163,74,0.12)') : (isDark ? 'rgba(245,158,11,0.15)' : 'rgba(217,119,6,0.12)'),
+              color: kullanici ? (isDark ? '#4ade80' : '#15803d') : (isDark ? '#f59e0b' : '#d97706'),
+              border: kullanici ? '1px solid rgba(34,197,94,0.3)' : '1px solid rgba(245,158,11,0.3)',
               borderRadius: '8px',
               fontSize: '13px',
               fontWeight: '600',
@@ -811,7 +1202,8 @@ export default function App() {
               gap: '4px'
             }}
           >
-            <span>📁</span> Belge Yükle
+            <span>👤</span>
+            <span>{kullanici ? (kullanici.ad || kullanici.eposta.split('@')[0]) : 'Giriş Yap'}</span>
           </button>
 
           {/* Kaynak Filtresi Dropdown */}

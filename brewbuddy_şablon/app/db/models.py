@@ -1,15 +1,25 @@
 from datetime import datetime
-from typing import Any
-from sqlalchemy import ForeignKey, JSON
+from typing import Any, Optional
+from sqlalchemy import ForeignKey, JSON, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
     pass
 
+class Kullanici(Base):
+    __tablename__ = "kullanicilar"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    eposta: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    sifre_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    ad: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    olusturuldu: Mapped[datetime] = mapped_column(nullable=False, default=datetime.now)
+
 class Konusma(Base):                     # bir session
     __tablename__ = "konusmalar"
     
     id: Mapped[str] = mapped_column(primary_key=True)          # uuid str
+    kullanici_id: Mapped[Optional[int]] = mapped_column(ForeignKey("kullanicilar.id", ondelete="SET NULL"), nullable=True)
     son_erisim: Mapped[datetime] = mapped_column(nullable=False)
 
 class Tur(Base):                         # bir soru-cevap

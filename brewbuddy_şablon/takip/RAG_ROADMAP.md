@@ -40,7 +40,7 @@ graph LR
 * **✍️ Query Rewriting & HyDE (Sorgu Yeniden Yazımı):** Kısa/muğlak soruları LLM ile zenginleştirip vektör araması için ideal forma sokma.
 * **📁 Dinamik Doküman Yükleme (Admin Ingestion Endpoint & UI):** Admin arayüzü ve API üzerinden yeni PDF/TXT dokümanı yükleyip anında pgvector'e indeksleme (Re-indexing).
 
-### 🛡️ C. Güvenlik & Performans (Security & Auth)
+### 🛡️ C. Güvenlik & Performans (Security & Auth) [TAMAMLANTI ✅]
 * **🔑 Kullanıcı Girişi & Yetkilendirme (JWT Auth):** Üyelik sistemi ve kullanıcı bazlı oturum/yetki izolasyonu.
 * **🚦 İstek Sınırlama (Rate Limiting):** Kötüye kullanımı engellemek ve API kotasını korumak için kullanıcı başı istek sınırlama (`slowapi`).
 

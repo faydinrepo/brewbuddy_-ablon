@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
 
+from app.core.limiter import limiter
 from app.db.session import get_db
 from app.services.rag import answer, answer_stream
 from app.services.transcribe import ses_metne_cevir
@@ -90,7 +91,8 @@ async def admin_ingest(
     }
 
 @router.post("/chat", response_model=ChatOut)
-async def chat(body: ChatIn, request: Request, db: AsyncSession = Depends(get_db)):
+@limiter.limit("8/minute")
+async def chat(request: Request, body: ChatIn, db: AsyncSession = Depends(get_db)):
     sid = body.session_id or str(uuid.uuid4())
     await repository.ttl_uygula(db, sid)
     gecmis = await repository.gecmis_getir(db, sid)
@@ -103,7 +105,8 @@ async def chat(body: ChatIn, request: Request, db: AsyncSession = Depends(get_db
     return ChatOut(cevap=cevap, session_id=sid, kaynaklar=kaynaklar)
 
 @router.post("/chat/stream")
-async def chat_stream(body: ChatIn, request: Request, db: AsyncSession = Depends(get_db)):
+@limiter.limit("8/minute")
+async def chat_stream(request: Request, body: ChatIn, db: AsyncSession = Depends(get_db)):
     sid = body.session_id or str(uuid.uuid4())
     await repository.ttl_uygula(db, sid)
     gecmis = await repository.gecmis_getir(db, sid)
@@ -125,3 +128,8 @@ async def chat_stream(body: ChatIn, request: Request, db: AsyncSession = Depends
 async def reset(body: ResetIn, db: AsyncSession = Depends(get_db)):
     await repository.sifirla(db, body.session_id)
     return {"durum": "temizlendi"}
+
+@router.delete("/sessions/{session_id}")
+async def delete_session(session_id: str, db: AsyncSession = Depends(get_db)):
+    await repository.sifirla(db, session_id)
+    return {"durum": "silindi", "session_id": session_id}
