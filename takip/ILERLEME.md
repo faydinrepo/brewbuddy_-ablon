@@ -88,3 +88,55 @@ Sıra doğru (T4 → T5 → T6), kilitli stack korunmuş, vector DB'ye dokunulma
 1.  **Chunk 500:** 1000/500/200 aynı %88'i verdi; 200 → 837 parça (yüksek maliyet), 1000 → çok geniş bağlam (API sınırı). Denge 500'de.
 2.  **MMR sadece yorumlarda:** Kılavuz/ürün/SSS tekrarsız; MMR orada alakasız sonuç getirir. Yüzlerce benzer yorumda çeşitlilik şart → `kaynak="yorumlar"` olunca aktif.
 3.  **Regression testi:** Sorgu bilerek bozulunca skor %88 → %50 düştü, log'a yazıldı — test seti gerilemeyi yakalıyor.
+
+---
+
+# Ödev 4–5 (T14–T28)
+
+Bu dosya T13'te duruyor. T14–T28 (prod-grade backend, pgvector migration, React ön yüz, tek-port dağıtım) anlatısı ayrı dosyada: `brewbuddy_şablon/takip/ILERLEME.md`. Commit'ler: `3c3e681` (T22) … `305a982` (T28).
+
+---
+
+# Roadmap Denetimi (kod okuması, 2026-07-29)
+
+`brewbuddy_şablon/takip/RAG_ROADMAP.md` A/B/C/D bölümlerinin dördünü de **TAMAMLANDI ✅** işaretliyor. Kod ile karşılaştırıldığında 11 maddenin **5'i tam, 4'ü kısmi, 2'si yapılmamış**. Aşağısı iddia değil, dosya:satır kanıtı.
+
+| # | Roadmap maddesi | Gerçek | Kanıt |
+|---|---|---|---|
+| A1 | Geçmiş sohbetler sidebar + `/v1/history/{sid}` | ✅ Tam | `app/api/v1/chat.py:22,27` · `app/db/repository.py:21,45` · `web/src/App.tsx:1036` (+ `DELETE /v1/sessions/{sid}`) |
+| A2 | Markdown render (`react-markdown`) | ❌ Yapılmadı | `web/package.json` — bağımlılık yok. `App.tsx:14` `metniFormatla` markdown'ı **render etmiyor, siliyor**: `**`/`***` kırpılıyor, `#` başlık kaldırılıyor, `*` → `•`. Kod bloğu/tablo desteği yok. |
+| A3 | Sesli sohbet (MediaRecorder + Opus 32k + STT + VAD) | ✅ Tam | `App.tsx:256-369` (opus 32kbps, AnalyserNode ile 1.3 sn sessizlik) · `chat.py:32` · `app/services/transcribe.py` (gemini-2.5-flash) |
+| B1 | BM25 + vektör hibrit (RRF) | ✅ Tam (ölçümsüz) | `app/services/hybrid_retriever.py:54-105` (RRF k=60) · `rag.py:98,168`. **"%100 kesin eşleşme" iddiası doğrulanmadı** — `eval.py:8` hâlâ `RETRIEVER_TYPE="similarity"` ve `store.similarity_search`'ü doğrudan çağırıyor; hibrit hattı eval'den hiç geçmedi. `eval-sonuclari.md` son satırı 2026-07-23, hibrit commit'inden (`6eb2385`) önce. |
+| B2 | Re-ranking (FlashRank / Cross-Encoder) | ❌ Yapılmadı | Repoda flashrank/cross-encoder yok. RRF *rank füzyonu*dur, model tabanlı yeniden sıralama değil. |
+| B3 | Query Rewriting & HyDE | ⚠ Kısmi | Query expansion var (`app/services/query_rewriter.py`). **HyDE yok.** Ayrıca kapı neredeyse hiç açılmıyor: `rag.py:72` ≤4 kelime + geçmiş yoksa atlıyor, `query_rewriter.py:23` ≥6 kelimede atlıyor → pratikte yalnız 5 kelimelik sorular (veya geçmişli kısa sorular) zenginleşiyor. |
+| B4 | Dinamik belge yükleme (admin ingest + UI) | ✅ Tam | `chat.py:39-92` (PDF/TXT/MD → PGVector + BM25 canlı reload) · `App.tsx` ingest modal. |
+| C1 | JWT auth + kullanıcı bazlı izolasyon | ⚠ Kısmi | register/login/me + bcrypt + PyJWT + ön yüz modalı çalışıyor (`app/api/v1/auth.py`, `app/core/auth.py`). **Ama hiçbir endpoint korunmuyor.** `get_mevcut_kullanici` yalnız `/me`'de kullanılıyor ve 401 yerine `None` dönüyor. `Konusma.kullanici_id` kolonu var (`models.py:22`) ama hiçbir yerde **yazılmıyor** → `/v1/sessions` herkesin oturumunu herkese döndürüyor; izolasyon yok. |
+| C2 | Rate limiting (slowapi) | ✅ Tam | `app/core/limiter.py` (8/dk) · `main.py:44` middleware + 429 handler · `tests/test_auth_and_ratelimit.py:30`. IP bazlı (kullanıcı bazlı değil). |
+| D1 | Docker & docker-compose | ⚠ Yazıldı, çalışmaz | 3 somut blokaj — aşağıda "D1 neden ayağa kalkmaz". |
+| D2 | LangSmith tracing | ⚠ Sadece kablolandı | `config.py:29-32` env'i set ediyor, varsayılan `false`, çalıştırıldığına dair kayıt yok. Yerine **yerel telemetri** yapılmış ve çalışıyor: `telemetri` tablosu, `GET /v1/admin/telemetry`, admin sekmesi, `rag.py:118` stdout logu. Hedefi fiilen bu karşılıyor. |
+
+### D1 neden ayağa kalkmaz
+
+1.  `Dockerfile:32` → `COPY pyproject.toml ./`; repoda böyle bir dosya **yok** → build burada patlar.
+2.  `requirements.txt` A/B/C/D commit'lerinin hiçbirinde güncellenmemiş. Eksikler: `slowapi`, `PyJWT`, `bcrypt`, `langchain-postgres`, `psycopg`, `rank_bm25`, `google-genai`, `email-validator`, `python-multipart`. Build geçse bile açılışta `ImportError`. Buna karşılık T22'de emekliye ayrılan `faiss-cpu` hâlâ listede.
+3.  `docker-compose.yml:32` `GEMINI_API_KEY` geçiyor; `Settings.google_api_key` zorunlu (`config.py:8`) → konteyner `ValidationError` ile ölür. `.env.example` de aynı yanlış adı kullanıyor (yerel `.env` doğru: `GOOGLE_API_KEY`).
+4.  Hiçbir yerde `alembic upgrade head` adımı yok → taze DB'de tablo oluşmaz.
+
+### Roadmap'te olmayan, kodda bulunan gerilemeler
+
+1.  **504 zaman aşımı yolu ölü.** `rag.py:142` `except Exception` `TimeoutError`'ı yutuyor. T19'daki `except TimeoutError: raise` (`30deb0e`) hibrit commit'inde (`6eb2385`) silinmiş → `main.py:69` handler'ına `/v1/chat`'ten ulaşılamıyor. Şablon ILERLEME'nin T19 maddesi hâlâ tersini yazıyor.
+2.  **MMR runtime'dan çıkmış.** T13'ün başlık sonucu (Recall@4 %88 → %100) artık çalışmıyor: `rag.py:95,165` `search_type="similarity"` sabit. Roadmap'in 2. sütunu hâlâ MMR diyor. Ayrıca kaynak filtresi iki kez uygulanıyor (PGVector `filter` + `hybrid_retriever.py:85` post-filtre).
+3.  **Migration kayması.** `kullanicilar`, `telemetri` tabloları ve `konusmalar.kullanici_id`, `turlar.kaynaklar` kolonları için Alembic revizyonu yok (tek revizyon: `f71c8d76ba83`). Testler `Base.metadata.create_all` kullandığı için bunu gizliyor.
+4.  **`top_k` 4 → 2'ye düştü** (`rag.py:100,171`, hız için). k=2 ile eval hiç koşulmadı; §Değerlendirme tablosundaki %88 artık geçerli değil.
+5.  **Kimliksiz veri sızıntısı:** `/v1/auth/users` (`auth.py:95`) tüm kayıtlı e-postaları auth'suz döndürüyor; `/v1/admin/ingest` ve `/v1/admin/telemetry` de açık — ingest endpoint'i `data/`'ya yazıp indeksi zehirlemeye izin veriyor.
+6.  **Sessiz hatalar:** `chat.py:81` `store.add_documents` hatası `print` ile yutulup yanıt yine `"durum": "basarili"` dönüyor. `transcribe.py`'daki senkron Gemini çağrısı async endpoint'ten çağrılıyor → event loop bloke.
+7.  **A/B/D için test yok.** Yalnız C test getirdi. Hibrit retriever, query rewriter, `/transcribe`, `/admin/ingest`, `/history`, `/sessions` test edilmiyor.
+
+### Kapatma sırası (etki/maliyet)
+
+1.  D1'in 4 blokajı — 20 dk, "docker-compose up" iddiasını gerçek yapar.
+2.  Migration kayması — taze kurulumda uygulama açılmıyor.
+3.  C1 auth zorunluluğu + `kullanici_id` yazımı — izolasyon iddiasının tamamı buna bağlı.
+4.  `except TimeoutError: raise` geri konur — tek satır, 504 sözleşmesini geri getirir.
+5.  `eval.py` hibrit retriever'ı k=2 ile ölçsün — B1'in "%100" iddiası ancak böyle kanıtlanır.
+6.  A2 (`react-markdown`) ve B2 (re-ranking) — yapılmamış; roadmap'ten ✅ kaldırılmalı ya da yazılmalı.
