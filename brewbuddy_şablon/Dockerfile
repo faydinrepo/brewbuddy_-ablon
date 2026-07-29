@@ -26,10 +26,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Uygulama kodlarını ve veri dosyalarını kopyala
+# Uygulama kodlarını, veri dosyalarını ve migration'ları kopyala
 COPY app/ ./app/
 COPY data/ ./data/
-COPY pyproject.toml ./
+COPY alembic.ini ./
+COPY migrations/ ./migrations/
 
 # Stage 1'den derlenen React ön yüz statik dosyalarını web/dist klasörüne kopyala
 COPY --from=frontend-builder /web/dist ./web/dist
@@ -39,4 +40,5 @@ EXPOSE 8000
 
 ENV PYTHONPATH=/app
 
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Şema migration'ı uygulanmadan sunucu açılmaz — taze DB'de tablo eksikliğiyle patlamasın
+CMD ["sh", "-c", "alembic upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port 8000"]
