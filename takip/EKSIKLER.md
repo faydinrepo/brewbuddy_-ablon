@@ -9,10 +9,10 @@
 | Grup | Adet | Durum |
 |---|---|---|
 | 🔴 Blokaj (uygulama ayağa kalkmıyor) | 6 | ✅ **Giderildi** — aşağıda "Kapatılanlar" |
-| 🟠 Güvenlik | 5 | ⬜ Açık |
+| 🟠 Güvenlik | 7 | ⬜ Açık |
 | 🟡 Gerileme (önce çalışıyordu) | 5 | ⬜ Açık |
 | 🟢 Yapılmamış roadmap maddesi | 4 | ⬜ Açık |
-| ⚪ Kalite / kanıt / bakım | 12 | ⬜ Açık |
+| ⚪ Kalite / kanıt / bakım | 22 | ⬜ Açık |
 
 ---
 
@@ -33,7 +33,7 @@ Bu altı madde `docker-compose up`'ın ve taze kurulumun önündeki engellerdi; 
 
 ---
 
-## 🟠 Güvenlik (5)
+## 🟠 Güvenlik (7)
 
 ### G1 — Hiçbir endpoint korunmuyor
 `get_mevcut_kullanici` (`app/api/v1/auth.py:21`) yalnız `/me`'de kullanılıyor ve token yoksa 401 yerine `None` dönüyor. `/v1/chat`, `/v1/chat/stream`, `/v1/sessions`, `/v1/history/{sid}`, `/v1/reset`, `/v1/transcribe`, `/v1/admin/*` — hepsi kimliksiz erişilebilir. Ön yüz her istekte `Authorization` header'ı yolluyor (`web/src/api.ts:36`) ama sunucu bakmıyor; güvenlik tiyatrosu.
@@ -53,6 +53,12 @@ Bu altı madde `docker-compose up`'ın ve taze kurulumun önündeki engellerdi; 
 
 ### G5 — JWT secret'ı kodda gömülü production varsayılanı taşıyor
 `app/core/auth.py:7` ve `app/core/config.py:19` `"brewbuddy_super_secret_jwt_key_2026_production"` varsayılanını kullanıyor; `.env` verilmezse sessizce bu değerle imzalanır. `google_api_key` gibi zorunlu (`str`, varsayılansız) olmalı.
+
+### G6 — CORS varsayılanı `*`
+`app/core/config.py:18` `cors_origins: str = "*"`, `app/main.py:53-58` bunu `allow_methods=["*"]` ve `allow_headers=["*"]` ile birlikte kullanıyor. `.env.example` "Production .env şablonu" başlığını taşıdığı hâlde `CORS_ORIGINS` satırı **hiç yok** → prod'da sessizce `*` kalır. G1 (auth yok) ile birleşince API tamamen açık.
+
+### G7 — Telemetri ham kullanıcı girdisini süresiz saklıyor
+`repository.telemetri_ekle:97` her sorguda kullanıcının **ham sorusunu** ve LLM'in zenginleştirilmiş hâlini `telemetri` tablosuna yazıyor. Retention/temizleme yok, tablo sınırsız büyüyor; `GET /v1/admin/telemetry` kimliksiz okunabiliyor (G4) → herkes herkesin ne sorduğunu görebilir.
 
 ---
 
@@ -99,7 +105,7 @@ Yerine kurulan yerel telemetri **çalışıyor** ve hedefi büyük ölçüde kar
 
 ---
 
-## ⚪ Kalite / kanıt / bakım (12)
+## ⚪ Kalite / kanıt / bakım (22)
 
 ### K1 — Hibrit aramanın "%100" iddiası ölçülmemiş
 `eval.py:8` hâlâ `RETRIEVER_TYPE = "similarity"` ve `eval.py:42` doğrudan `store.similarity_search` çağırıyor — `ReciprocalRankFusionRetriever` eval hattından **hiç geçmiyor**. `takip/eval-sonuclari.md`'nin son satırı `2026-07-23`, hibrit commit'i (`6eb2385`) ondan sonra. Roadmap B1'deki "%100 kesin eşleşme kalitesi" hiçbir ölçümle desteklenmiyor.
@@ -150,16 +156,47 @@ RRF skorlaması saf fonksiyon — DB'siz, LLM'siz, tek dosyalık deterministik t
 - "tamamen lokalde, dış servis yok" → artık PostgreSQL + pgvector gerekiyor.
 - Kurulumda PostgreSQL, `alembic upgrade head`, `web/` derlemesi ve Docker adımlarının hiçbiri yok.
 
----
+### K13 — BM25 ve pgvector indeksleri dört noktada ayrışıyor
+İki indeks aynı `data/` klasöründen besleniyor ama farklı kurallarla:
 
-## Önerilen sıra
+| Konu | pgvector (`ingest.py`) | BM25 (`hybrid_retriever.py`) | Sonuç |
+|---|---|---|---|
+| Chunk boyutu | `settings.chunk_size/overlap` (`ingest.py:54`) | **hardcoded** 500/50 (`hybrid_retriever.py:19`); `admin/ingest` de hardcoded (`chat.py:70`) | `CHUNK_SIZE` değişince iki indeks farklı parçalanır |
+| Dosya tipi | yalnız `*.md` (`ingest.py:36`) | `.md` + `.txt` + `.pdf` (`hybrid_retriever.py:25,37`) | `admin/ingest` ile yüklenen PDF, `python ingest.py` sonrası pgvector'den düşer, BM25'te kalır |
+| YAML frontmatter | ayıklanıyor (`parse_markdown_with_frontmatter`) | **ayıklanmıyor** (`hybrid_retriever.py:27` ham `read_text`) | BM25 chunk'larında `kaynak:`, `url:`, `cekildi:` satırları metin olarak duruyor; her dosyanın ilk chunk'ı kirli |
+| `kaynak` etiketi | frontmatter'dan (`ingest.py:39`) | dosya adından (`hybrid_retriever.py:28`) | Bugün dördü de eşleşiyor; frontmatter ile dosya adı ayrışırsa `kaynak` filtresi iki tarafta farklı davranır |
 
-| Sıra | Madde | Gerekçe |
-|---|---|---|
-| 1 | **R1** (`except TimeoutError: raise`) | Tek satır; 504 sözleşmesini ve ön yüzdeki ölü dalı geri getirir |
-| 2 | **G1 + G2 + G3 + G4** | Roadmap C'nin ana iddiası; auth bağlanmadan diğer güvenlik maddeleri anlamsız |
-| 3 | **K1** (eval'i hibrit + k=2 ile koş) | B1'in "%100" iddiası ancak böyle kanıtlanır; **R2/R3** kararı da bu ölçüme bağlı |
-| 4 | **K2** (RRF birim testi) | DB/LLM gerektirmez; en ucuz regresyon ağı |
-| 5 | **K3 + K5 + K10** | Kullanıcıya yalan söyleyen üç sessiz hata |
-| 6 | **Y1 / Y2 / Y3 / Y4** | Ya yapılır ya `RAG_ROADMAP.md`'den ✅ kaldırılır — ikisinden biri şart |
-| 7 | **K12 + R4** | Dokümantasyon ve `cli.py` gerçeğe hizalanır |
+### K14 — BM25 indeksi modül-global, çok worker'da tazelenmiyor
+`hybrid_retriever.py:107` `_bm25_instance` modül düzeyinde global. `POST /v1/admin/ingest` `get_bm25_retriever(force_reload=True)` çağırıyor (`chat.py:85`) ama bu **yalnız isteği alan worker'ın** belleğini tazeler. Birden fazla uvicorn worker'da diğerleri eski indeksle cevap vermeye devam eder; hangi worker'a düştüğüne göre sonuç değişir.
+
+### K15 — `docker-compose.yml` eksikleri
+- `data/` için volume yok → `admin/ingest` ile yüklenen belgeler konteyner yeniden oluşturulunca kaybolur (yalnız `pgdata` kalıcı).
+- `app` servisinde healthcheck yok; T19'da yazılan `/ready` orkestrasyon tarafından hiç kullanılmıyor.
+- `version: '3.8'` — Compose v2'de yok sayılıyor, uyarı üretiyor.
+
+### K16 — Rate limit `/health`, `/ready` ve statik varlıklara da uygulanıyor
+`app/core/limiter.py:4` `default_limits=["8/minute"]` + `main.py:44` `SlowAPIMiddleware` → limit yalnız chat'e değil **her yola** uygulanıyor. slowapi varsayılanı `key_style="url"` olduğu için her yol kendi kovasını alır (bu, SPA yüklenişini kurtarıyor), ama:
+- 5 saniyelik bir liveness probe = 12/dk → `/health` 429 döner ve orkestratör konteyneri sağlıksız sayar.
+- `get_remote_address` ters proxy arkasında proxy IP'sini görür → **tüm kullanıcılar tek kovada** birleşir, 8/dk toplam sınır olur.
+
+### K17 — Aynı veritabanına iki ayrı bağlantı havuzu
+`app/db/session.py:4` bir async engine kuruyor; `rag.get_pgvector_store:41` **her çağrıda ayrı** bir `create_async_engine` daha kuruyor. Tek DB'ye iki havuz açılıyor; `engine.dispose()` (`main.py:39`) yalnız birincisini kapatıyor.
+
+### K18 — LLM istemcisi her istekte yeniden kuruluyor
+`rag.py:109` ve `rag.py:178` her soruda yeni bir `ChatGoogleGenerativeAI` örneği yaratıyor. T16'da vektör deposu için yapılan şey (lifespan'de bir kez kurup `app.state`'te tutmak) LLM için yapılmamış.
+
+### K19 — Erişilebilirlik sıfır
+1676 satırlık arayüzde **hiç** `aria-label`, `aria-live`, `role`, `alt` veya `htmlFor` yok (0 eşleşme). Sonuçlar:
+- İkon-only butonlar (☰ sidebar, 🎤 mikrofon, 🗑 sil, tema anahtarı) ekran okuyucuda isimsiz.
+- Akan yanıt bölgesinde `aria-live` olmadığı için üretilen cevap hiç duyurulmuyor.
+- Kırmızı hata barı (`hatayiGoster`) sessiz açılıyor.
+- Form alanlarının `<label>` bağı yok.
+
+### K20 — Dış CDN'den font çekiliyor
+`web/src/index.css:1` `@import url('https://fonts.googleapis.com/...')`. README'nin "tamamen lokalde, dış servis yok" iddiasıyla çelişiyor; çevrimdışı/air-gapped ortamda ilk boyama gecikir ve font düşer. Docker imajı zaten `web/dist`'i içeriyor — font da yerelleştirilebilir.
+
+### K21 — `App.tsx` tek bileşende 1676 satır
+35 `useState`/`useEffect`, 127 inline `style={{}}`, hiç alt bileşen yok. Sidebar, auth modalı, admin modalı (3 sekme) ve sohbet ekranı aynı fonksiyonun içinde. Ödev 5'te 409 satırdı; A/B/C/D ile 4 katına çıktı.
+
+### K22 — Girdi doğrulaması yalnız `soru` uzunluğunda
+`schemas/chat.py:5` `soru` için `max_length` var ama `min_length` yok (boş string geçer). `session_id` her yerde serbest string: `ChatIn:6`, `ResetIn:10`, `GET /v1/history/{session_id}` (`chat.py:28`), `DELETE /v1/sessions/{session_id}` (`chat.py:162`) — UUID doğrulaması yok. G1/G2 ile birleşince oturum kimliği tahmin/enumerasyonuna açık yüzey.
