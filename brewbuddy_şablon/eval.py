@@ -4,8 +4,8 @@ from app.core.config import settings
 from app.services.rag import get_pgvector_store
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
-# Arama algoritması seçimi: "similarity" veya "mmr"
-RETRIEVER_TYPE = "similarity"
+# Arama algoritması seçimi: "hybrid", "similarity" veya "mmr"
+RETRIEVER_TYPE = "hybrid"
 
 # Değerlendirme soru seti: (Soru, Beklenen Kaynak)
 SORULAR = [
@@ -21,7 +21,7 @@ SORULAR = [
 
 
 def main():
-    print(f"Retrieval kalitesi değerlendirmesi başlatılıyor (Arama Tipi: {RETRIEVER_TYPE} - PGVector)...")
+    print(f"Retrieval kalitesi değerlendirmesi başlatılıyor (Arama Tipi: {RETRIEVER_TYPE})...")
     
     try:
         embeddings = GoogleGenerativeAIEmbeddings(model=settings.embed_model)
@@ -31,12 +31,18 @@ def main():
         print("Lütfen önce 'python ingest.py' çalıştırın.")
         return
         
-    k_degeri = 4
+    k_degeri = 2
     hits = 0
     
     print("\n--- Sorular ve Arama Sonuçları ---")
     for soru, beklenen_kaynak in SORULAR:
-        if RETRIEVER_TYPE == "mmr":
+        if RETRIEVER_TYPE == "hybrid":
+            from app.services.hybrid_retriever import get_bm25_retriever, ReciprocalRankFusionRetriever
+            bm25_retriever = get_bm25_retriever()
+            vector_retriever = store.as_retriever(search_kwargs={"k": k_degeri})
+            retriever = ReciprocalRankFusionRetriever(vector_retriever=vector_retriever, bm25_retriever=bm25_retriever, top_k=k_degeri)
+            dönen_dokümanlar = retriever.invoke(soru)
+        elif RETRIEVER_TYPE == "mmr":
             dönen_dokümanlar = store.max_marginal_relevance_search(soru, k=k_degeri, fetch_k=20)
         else:
             dönen_dokümanlar = store.similarity_search(soru, k=k_degeri)
@@ -58,7 +64,7 @@ def main():
     skor_str = f"{hits}/{toplam} (%{oran:.0f})"
     print(f"\nDeğerlendirme Raporu: Recall@{k_degeri} ({RETRIEVER_TYPE} - pgvector) = {skor_str}")
     
-    takip_klasoru = Path(__file__).parent / "takip"
+    takip_klasoru = Path(__file__).parent.parent / "takip"
     takip_klasoru.mkdir(exist_ok=True)
     
     log_dosyasi = takip_klasoru / "eval-sonuclari.md"

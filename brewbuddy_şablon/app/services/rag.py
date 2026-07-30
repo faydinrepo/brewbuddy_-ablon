@@ -139,6 +139,8 @@ async def answer(soru, store, gecmis=None, kaynak=None):
             "kaynaklar": kaynaklar,
             "zenginlestirilmis_soru": arama_sorgusu
         }
+    except (asyncio.TimeoutError, TimeoutError):
+        raise
     except Exception:
         # Fallback Gate: Yapay zeka veya bağlantı hatasında 500 vermeden güvenli yanıt döner
         return {

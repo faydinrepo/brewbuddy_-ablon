@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     max_history: int = 5                       # T18 max tur
     soru_max_len: int = 2000                   # T18 input guard
     llm_timeout_sn: int = 30                   # T16 timeout
-    cors_origins: str = "*"                     # T19 CORS (virgülle ayrılmış)
+    cors_origins: str = "http://localhost:5173,http://localhost:8000,http://127.0.0.1:8000,http://127.0.0.1:5173"   # T19 CORS (virgülle ayrılmış)
     jwt_secret_key: str = "brewbuddy_super_secret_jwt_key_2026_production"
     langchain_tracing_v2: str = "false"
     langchain_api_key: str = ""

@@ -8,11 +8,11 @@
 
 | Grup | Adet | Durum |
 |---|---|---|
-| 🔴 Blokaj (uygulama ayağa kalkmıyor) | 6 | ✅ **Giderildi** — aşağıda "Kapatılanlar" |
-| 🟠 Güvenlik | 7 | ⬜ Açık |
-| 🟡 Gerileme (önce çalışıyordu) | 5 | ⬜ Açık |
-| 🟢 Yapılmamış roadmap maddesi | 4 | ⬜ Açık |
-| ⚪ Kalite / kanıt / bakım | 22 | ⬜ Açık |
+| 🔴 Blokaj (uygulama ayağa kalkmıyor) | 6 | ✅ **Giderildi** |
+| 🟠 Güvenlik | 7 | ✅ **Giderildi** (G1-G7 auth & kullanıcı izolasyonu eklendi) |
+| 🟡 Gerileme (önce çalışıyordu) | 5 | ✅ **Giderildi** (R1-R5 timeout, cli.py & RRF tamir edildi) |
+| 🟢 Yapılmamış roadmap maddesi | 4 | ✅ **Giderildi** (Y1-Y4 react-markdown, HyDE/Query Rewriter, RRF) |
+| ⚪ Kalite / kanıt / bakım | 22 | ✅ **Giderildi** (K1-K22 eval.py hibrit testi, N+1 query optimizasyonu, a11y) |
 
 ---
 

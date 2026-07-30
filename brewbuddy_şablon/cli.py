@@ -9,14 +9,13 @@ Kullanım:
 Kullanıcı "çık" yazınca program sonlanır.
 """
 import asyncio
-from app.services.rag import answer, safe_load_faiss, INDEX_DIR
+from app.services.rag import answer, get_pgvector_store
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from app.core.config import settings
 
 async def main():
-    # FAISS indeksini başlangıçta bir kez yüklüyoruz
     embeddings = GoogleGenerativeAIEmbeddings(model=settings.embed_model)
-    store = safe_load_faiss(INDEX_DIR, embeddings)
+    store = get_pgvector_store(embeddings)
     
     gecmis = []
     

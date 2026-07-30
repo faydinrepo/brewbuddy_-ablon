@@ -32,6 +32,16 @@ async def get_mevcut_kullanici(
     res = await db.execute(select(Kullanici).where(Kullanici.eposta == payload["sub"]))
     return res.scalar_one_or_none()
 
+async def get_zorunlu_kullanici(
+    kullanici: Kullanici | None = Depends(get_mevcut_kullanici)
+) -> Kullanici:
+    if not kullanici:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Oturum açmanız gerekmektedir."
+        )
+    return kullanici
+
 @router.post("/register")
 async def register(body: RegisterIn, db: AsyncSession = Depends(get_db)):
     if len(body.sifre) < 6:
@@ -93,7 +103,10 @@ async def me(kullanici: Kullanici | None = Depends(get_mevcut_kullanici)):
     }
 
 @router.get("/users")
-async def get_kullanicilar(db: AsyncSession = Depends(get_db)):
+async def get_kullanicilar(
+    db: AsyncSession = Depends(get_db),
+    _me: Kullanici = Depends(get_zorunlu_kullanici)
+):
     res = await db.execute(select(Kullanici).order_by(Kullanici.id.desc()))
     kullanicilar = res.scalars().all()
     return [

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import type { FormEvent } from 'react'
+import ReactMarkdown from 'react-markdown'
 import { chatStream, reset, fetchSessions, fetchSessionHistory, transcribeAudio, uploadDocument, loginUser, registerUser, getMe, fetchUsers, deleteSession, fetchTelemetry, setAuthToken } from './api'
 import type { Kaynak, OturumOzet, Kullanici } from './api'
 
@@ -1490,21 +1491,26 @@ export default function App() {
                   position: 'relative'
                 }}
               >
-                {/* Sesli Komut İkonu (Eğer mesaj sesle algılandıysa balonun içinde minik 🎙️ rozeti) */}
-                {m.rol === 'kullanici' && m.sesliMi && (
-                  <span
-                    title="Bu mesaj sesli komut ile gönderildi"
-                    style={{
-                      marginRight: '6px',
-                      fontSize: '13px',
-                      opacity: 0.9,
-                      display: 'inline-block'
-                    }}
-                  >
-                    🎙️
-                  </span>
+                {m.rol === 'asistan' ? (
+                  m.metin ? <ReactMarkdown>{m.metin}</ReactMarkdown> : '✨ Düşünüyor...'
+                ) : (
+                  <>
+                    {m.sesliMi && (
+                      <span
+                        title="Bu mesaj sesli komut ile gönderildi"
+                        style={{
+                          marginRight: '6px',
+                          fontSize: '13px',
+                          opacity: 0.9,
+                          display: 'inline-block'
+                        }}
+                      >
+                        🎙️
+                      </span>
+                    )}
+                    {m.metin}
+                  </>
                 )}
-                {m.metin || (m.rol === 'asistan' ? '✨ Düşünüyor...' : '')}
               </div>
 
               {/* Kaynak Kartları: SADECE sohbetin EN SON Asistan Yanıtında Gösterilir (Önceki turlarda gizlenir) */}
@@ -1574,6 +1580,7 @@ export default function App() {
               type="button"
               onClick={handleSesleDinle}
               disabled={sesCozumluyor}
+              aria-label={dinliyor ? 'Konuşmayı Bitir & Yazıya Çevir' : 'Sesle Yaz (Konuşun)'}
               title={dinliyor ? 'Konuşmayı Bitir & Yazıya Çevir' : 'Sesle Yaz (Konuşun)'}
               style={{
                 padding: '14px 16px',
@@ -1619,6 +1626,7 @@ export default function App() {
           <input
             ref={inputRef}
             type="text"
+            aria-label="Soru Giriş Alanı"
             placeholder={
               sesCozumluyor
                 ? '⏳ Sesiniz Gemini 2.5 Yapay Zekası Tarafından Metne Çevriliyor...'

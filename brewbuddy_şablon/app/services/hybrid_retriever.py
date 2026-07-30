@@ -1,7 +1,7 @@
 import os
 import asyncio
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, List, Optional
 from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
 from langchain_community.retrievers.bm25 import BM25Retriever
@@ -56,8 +56,8 @@ class ReciprocalRankFusionRetriever(BaseRetriever):
     BM25 (Anahtar Kelime Araması) ve PGVector (Semantik Arama) sonuçlarını
     Reciprocal Rank Fusion (RRF) algoritması ile harmanlayan hibrit arayıcı.
     """
-    vector_retriever: BaseRetriever
-    bm25_retriever: BM25Retriever
+    vector_retriever: Any
+    bm25_retriever: Any
     top_k: int = 4
     kaynak_filter: Optional[str] = None
 

@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field
 from app.core.config import settings
 
 class ChatIn(BaseModel):
-    soru: str = Field(..., max_length=settings.soru_max_len)
+    soru: str = Field(..., min_length=1, max_length=settings.soru_max_len)
     session_id: str | None = None
     kaynak: str | None = None
 

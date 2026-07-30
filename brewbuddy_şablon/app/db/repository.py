@@ -18,32 +18,39 @@ async def gecmis_getir(db: AsyncSession, sid: str) -> list[tuple[str, str]]:
     turlar_list.reverse()
     return [(t.soru, t.cevap) for t in turlar_list]
 
-async def oturumlari_getir(db: AsyncSession) -> list[dict]:
-    # Tüm oturumları son erişim tarihine göre getir
-    result = await db.execute(
-        select(Konusma).order_by(Konusma.son_erisim.desc())
+async def oturumlari_getir(db: AsyncSession, kullanici_id: int | None = None) -> list[dict]:
+    # Oturumları son erişim tarihine göre ve ilk soru ile birlikte tek sorguda getir (N+1 optimizasyonu)
+    subq = (
+        select(Tur.soru)
+        .where(Tur.konusma_id == Konusma.id)
+        .order_by(Tur.olusturuldu.asc())
+        .limit(1)
+        .scalar_subquery()
     )
-    konusmalar = result.scalars().all()
+    
+    stmt = select(Konusma, subq.label("ilk_soru")).order_by(Konusma.son_erisim.desc())
+    if kullanici_id is not None:
+        stmt = stmt.where(Konusma.kullanici_id == kullanici_id)
+        
+    result = await db.execute(stmt)
+    rows = result.all()
     
     oturum_listesi = []
-    for k in konusmalar:
-        # İlk yaptığı soruyu başlık olarak al
-        tur_res = await db.execute(
-            select(Tur.soru)
-            .where(Tur.konusma_id == k.id)
-            .order_by(Tur.olusturuldu.asc())
-            .limit(1)
-        )
-        ilk_soru = tur_res.scalar_one_or_none() or "Yeni Sohbet"
+    for k, ilk_soru in rows:
+        baslik_metni = ilk_soru or "Yeni Sohbet"
         oturum_listesi.append({
             "session_id": k.id,
-            "baslik": ilk_soru[:30] + ("..." if len(ilk_soru) > 30 else ""),
+            "baslik": baslik_metni[:30] + ("..." if len(baslik_metni) > 30 else ""),
             "son_erisim": k.son_erisim.isoformat() if k.son_erisim else None
         })
     return oturum_listesi
 
-async def oturum_detay_getir(db: AsyncSession, sid: str) -> list[dict]:
-    # Bir oturuma ait tüm mesajları kronolojik sırayla getir
+async def oturum_detay_getir(db: AsyncSession, sid: str, kullanici_id: int | None = None) -> list[dict]:
+    if kullanici_id is not None:
+        k_res = await db.execute(select(Konusma).where(Konusma.id == sid, Konusma.kullanici_id == kullanici_id))
+        if not k_res.scalar_one_or_none():
+            return []
+
     result = await db.execute(
         select(Tur)
         .where(Tur.konusma_id == sid)
@@ -56,20 +63,20 @@ async def oturum_detay_getir(db: AsyncSession, sid: str) -> list[dict]:
         mesajlar.append({"rol": "asistan", "metin": t.cevap, "kaynaklar": t.kaynaklar})
     return mesajlar
 
-async def tur_ekle(db: AsyncSession, sid: str, soru: str, cevap: str, kaynaklar: list = None):
+async def tur_ekle(db: AsyncSession, sid: str, soru: str, cevap: str, kaynaklar: list = None, kullanici_id: int | None = None):
     now = datetime.now()
     
-    # Konusma var mı kontrol et, yoksa oluştur
     result = await db.execute(select(Konusma).where(Konusma.id == sid))
     konusma = result.scalar_one_or_none()
     
     if not konusma:
-        konusma = Konusma(id=sid, son_erisim=now)
+        konusma = Konusma(id=sid, kullanici_id=kullanici_id, son_erisim=now)
         db.add(konusma)
     else:
         konusma.son_erisim = now
+        if kullanici_id is not None and konusma.kullanici_id is None:
+            konusma.kullanici_id = kullanici_id
     
-    # Yeni turu ekle (kaynaklar ile birlikte)
     yeni_tur = Tur(konusma_id=sid, soru=soru, cevap=cevap, kaynaklar=kaynaklar, olusturuldu=now)
     db.add(yeni_tur)
     await db.flush()
@@ -82,13 +89,15 @@ async def ttl_uygula(db: AsyncSession, sid: str):
     if konusma:
         time_diff = (now - konusma.son_erisim).total_seconds()
         if time_diff > settings.session_ttl_sn:
-            # Konuşmayı sil (CASCADE sayesinde turları da silinecektir)
             await db.delete(konusma)
             await db.flush()
 
-async def sifirla(db: AsyncSession, sid: str):
-    # Konuşmayı sil (CASCADE sayesinde turları da silinecektir)
-    result = await db.execute(select(Konusma).where(Konusma.id == sid))
+async def sifirla(db: AsyncSession, sid: str, kullanici_id: int | None = None):
+    stmt = select(Konusma).where(Konusma.id == sid)
+    if kullanici_id is not None:
+        stmt = stmt.where(Konusma.kullanici_id == kullanici_id)
+        
+    result = await db.execute(stmt)
     konusma = result.scalar_one_or_none()
     if konusma:
         await db.delete(konusma)

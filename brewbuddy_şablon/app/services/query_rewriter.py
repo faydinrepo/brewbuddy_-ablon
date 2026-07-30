@@ -18,9 +18,9 @@ REWRITE_PROMPT = ChatPromptTemplate.from_template(
 )
 
 async def zenginlestirilmis_sorgu_uret(soru: str, gecmis_str: str = "") -> str:
-    # 5 kelimeden uzun ve anlaşılır sorularda LLM çağırmadan direkt orijinal soruyu dönebiliriz (hız optimizasyonu)
     soru_temiz = soru.strip()
-    if len(soru_temiz.split()) >= 6:
+    # 15 kelimeden uzun detaylı sorularda LLM çağırmadan direkt orijinal soruyu dönebiliriz (hız optimizasyonu)
+    if len(soru_temiz.split()) >= 15:
         return soru_temiz
 
     try:
