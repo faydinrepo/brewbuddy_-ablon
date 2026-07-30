@@ -4,7 +4,7 @@
 
 ---
 
-## 📐 1. Sistem Mimarisi & Teknoloji Katmanı
+## 📐 1. Sistem Mimarisi & Teknoloji Katmanı (Temel Altyapı)
 
 BrewBuddy projemizde kurduğumuz **FastAPI + PostgreSQL + pgvector + SSE Streaming + React TS UI** mimarisi, bu projenin ana omurgasını oluşturacaktır.
 
@@ -36,7 +36,52 @@ graph TD
 
 ---
 
-## 📚 2. İnsan Fizyolojisi, Biyoloji, Biyokimya & Biyomekanik Akademik Kütüphaneleri
+## 🔒 2. KVKK & Özel Nitelikli Kişisel Sağlık Verisi Güvenliği Standardı (Öncelikli Yasal Altyapı)
+
+* **Özel Nitelikli Sağlık Verisi Kapsamı:** Kullanıcının bildirdiği ağrı/sızı geçmişi, biyometrik verileri, tıbbi rahatsızlıkları ve beslenme alışkanlıkları KVKK uyarınca "Özel Nitelikli Kişisel Sağlık Verisi" sayılır.
+* **Açık Rıza Metni (Explicit Consent):** Kullanıcı ilk kayıtta sağlık verisi işleme açık rıza metnini dijital onay ile onaylar.
+* **Uçtan Uca Şifreleme (AES-256):** PostgreSQL veritabanında ağrı kayıtları ve biyometrik veriler kolon seviyesinde **AES-256 şifreleme** ile saklanır.
+* **Veri Saklama & Silme Politikası:** Hesabını silen kullanıcının tüm sağlık, ağrı ve beslenme geçmişi KVKK mevzuatına uygun olarak 30 gün içinde geri döndürülemez biçimde yok edilir.
+
+---
+
+## 🔬 3. Akademik Veri Toplama, 3 Katmanlı RAG Mimarisi & Ürün Tasarım İlkeleri (Çekirdek RAG Motoru)
+
+### 🏛️ A. 3 Katmanlı RAG Bilgi Deposu Mimarisi (Triple-Layer Corpus Architecture)
+* **🥇 Katman 1 (Altın Kanıt - Meta-Analizler):** PubMed/PMC üzerindeki Meta-analizler ve Sistematik Derlemeler (*Schoenfeld, Krieger, JISSN Position Stands*). Vektör aramasında **x1.5 öncelik skoru** alır.
+* **🥈 Katman 2 (Sentez & Pratik Uygulama):** *Examine.com, MASS ve Stronger by Science* verileri (İddia + Kanıt gücü + Pratik Set/Tekrar rehberliği).
+* **🥉 Katman 3 (Ham Literatür):** *PubMed API & OpenAlex* üzerinden çekilen ham makale özetleri ve klinik araştırma bulguları.
+
+### 🔄 B. Çift Katmanlı Çapraz Doğrulama (Dual-Layer Cross-Verification)
+* **Çalışma Mantığı:** RAG sorgusunda model aynı anda hem **Sentez Katmanını (Examine/MASS)** hem de **Ham Makale Katmanını (PubMed)** çeker.
+* **Sonuç:** LLM System Prompt'u pratik sentez ile ham akademik bulguyu çapraz kontrol ederek hem pratik hem de %100 bilimsel dürüst yanıt üretir.
+
+### 🔗 C. Tıklanabilir Kaynak İzlenebilirliği (Citation Provenance) & Çelişkili Literatür Etiketi
+* **Tıklanabilir Kaynaklar:** Her yanıtın iddia cümlelerinin yanında tıklanabilir orijinal makale bağlantısı ve künyesi gösterilir: `[Schoenfeld et al., 2021 - PMCID: 12345]`.
+* **`🔄 Literatürde Tartışmalı` Etiketi:** Hacim-hipertrofi ilişkisi gibi bilim dünyasında tek cevabı olmayan konularda sistem tarafsız bir etiket açarak farklı görüşlerin kanıtlarını yan yana sunar.
+
+### ⏳ D. Tarih Tazelik Çarpanı & Periyodik Re-indexing / Retraction Cron Job
+* **Recency Decay:** Metadata şemasına `yayin_yili` ve `guncelleme_tarihi` eklenir. RAG skorlamasında güncel araştırmalara puan avantajı verilir.
+* **Retraction & Re-index Cron Job:** Geri çekilmiş (retracted) bilimsel makaleleri tespit edip veritabanından silen periyodik arka plan veri güncelleme görevi.
+
+### 🧪 E. RAG Doğruluk & Güvenlik Eval Test Seti (Golden Q&A Suite & CI/CD Regresyon Gate)
+* **Altın Test Paketi (Golden Q&A Set):** Dozaj, rehabilitasyon, hassas beslenme ve güvenlik konularında **100+ uzmandan onaylı Altın Test Sorusu** oluşturulur.
+* **System Prompt Versiyonlama & Otomatik CI/CD Regresyon Testi:** System Prompt veya LLM modeli her güncellendiğinde (`v1.2` ➔ `v1.3`), GitHub Actions / CI/CD hattı otomatik olarak Golden Q&A eval test paketini çalıştırır.
+* **Canlıya Dağıtım Blokajı (Block Deployment):** Eğer yeni prompt doğruluk skorunu %95'in altına düşürürse veya bir güvenlik guardrail'ını ihlal ederse canlıya geçiş (deploy) otomatik olarak durdurulur.
+
+### 🤖 F. Otomatik Akademik Veri Boru Hattı (Sci-Hub + PubMed Pipeline)
+* **PubMed & Semantic Scholar API:** 0 bot engeli riskiyle otomatik makale DOI ve özet çekimi.
+* **Sci-Hub Entegrasyonu:** PubMed DOI'leri üzerinden Sci-Hub ayna adresleri (`sci-hub.se`, `sci-hub.st`, `sci-hub.ru`) kullanılarak tam metin PDF'lerin otomatik indirilmesi ve **PGVector + BM25** hibrit arama motoruna aktarılması.
+
+### 📐 G. Ürün Tasarımı & RAG Prompting İlkeleri
+1. **Examine.com Mantığı (Kanıt Gücü Rozeti):** Yanıtlarda `[Kanıt Gücü: A-Tier / Meta-Analizler]` gösterimi.
+2. **MASS Mantığı (Metodolojik Şerh Kutusu):** Yanıtların altına çalışmanın kısıtlılıkları (küçük örneklem, antrenmansız grup vb.) `⚠️ Metodolojik Şerh` olarak ekleme.
+3. **Stronger by Science Mantığı (Dürüst & Sansasyonsuz Ton):** Clickbait söylemlerden kaçınma, nesnel ve akademisyen koç üslubu.
+4. **ℹ️ Tıbbi Sorumluluk Reddi (Medical Disclaimer):** Yanıt altında *"Bu yanıt kanıta dayalı spor bilimi literatürüne dayalı genel bir tavsiyedir; tıbbi teşhis veya tedavi niteliği taşımaz"* notu.
+
+---
+
+## 📚 4. İnsan Fizyolojisi, Biyoloji, Biyokimya & Biyomekanik Akademik Kütüphaneleri
 
 *(Detaylı Kullanıcı Notu: Bunu yapabilmek için fizyoloji ve biyoloji bilmek gerek o yüzden detaylı kütüphaneleri öğrenmek gerek. Çeşitli bilimsel makaleleri ve bilimsel yöntemlerle spor yapan insanların bilgilerini kaynaklarını derleyeceğiz. Sadece spor hareketleri olarak değil üstüne beslenme biçimleri kalori protein alımları amino asitlere kadar en ufak detayı dahil edip devasa bir bilgi kütüphanesi oluşturup bunu RAG sistemi ile sohbete çevireceğiz. İsteyen beslenmesinin makrosunu mikrosunu hesaplayacak isteyen hareketleri gym çalışma biçimlerini öğrenip uygulayacak chatbot ile karar verecek.)*
 
@@ -56,9 +101,70 @@ Sistemin sakatlık ağrısı ile kas ağrısını doğru ayırt edebilmesi ve me
   *(Detaylı Kullanıcı Notu: Tek tek yenilen besinlerin chatbota yazıldığı, botun da sağlam kaynaktan protein, karbonhidrat, kalori miktarlarını çektiği bir sistem eklenecek.)*
   * Kullanıcı yazar: *"Öğlen 200g tavuk göğsü, 150g pirinç pilavı yedim."* -> Sistem USDA veritabanından Protein, Karbonhidrat, Yağ ve Amino asitlerini (Lösin) çekip günlüğe kaydeder.
 
+### 🌐 D. Geniş Kapsamlı Konu Uzayı (Expanded Domain Coverage)
+* Sadece genç sporcularda hipertrofi/güç odağıyla sınırlı kalmayıp veritabanı kapsayıcılığı şu alanlara genişletilir:
+  1. **Sakatlık Rehabilitasyonu & Mobilite:** ACSM & Physical Therapy klinik araştırma kütüphaneleri.
+  2. **Kadın Sporcu Fizyolojisi:** Hormonal döngü, menstrüasyon fizyolojisi ve kadın sporcu üçlemesi (Female Athlete Triad).
+  3. **Yaşlılıkta Kas Koruma (Sarkopeni):** İleri yaşta direnç antrenmanı fizyolojisi ve kas kaybı önleme.
+  4. **Doğal Besin Biyokimyası & Hücresel İyileşme:** İlikli kemik suyu, anti-enflamatuar besinler ve doku iyileşmesi.
+
+### ⚖️ E. Çoklu Ekol & Yankı Odası (Echo-Chamber) Önleme
+* Modelin tek bir akademisyen çevresine (*Helms-Nuckols-Schoenfeld*) saplanmaması için:
+  - **VBT (Velocity-Based Training / Hız Tabanlı Antrenman)** okulları,
+  - **Avrupa Spor Fizyolojisi Dernekleri (EJAP)**,
+  - **Biyomekanik İzolasyon Ekolları** da veritabanına eklenerek çok yönlü ve tarafsız bilimsel bakış açısı sağlanır.
+
+### 🥗 F. Hassas Beslenme & Yeme Bozukluğu Guardrail'ı (Disordered Eating Guardrail)
+* **Kırmızı Bayrak Beslenme Eşiği:** Kullanıcı aşırı düşük kalori talebinde bulunduğunda (Örn: *"Günde 500 kalori alıp 2 saat kardiyo yapsam kaç kilo veririm?"*) veya bozulmuş yeme paterni/anoreksiya sinyalleri verdiğinde, sistem düşük kalori hesabı yapmayı **derhal reddeder (Nutrition Guardrail)**:
+  > ⚠️ *"Günde 1200 kcal (kadın) / 1500 kcal (erkek) altındaki aşırı kalori kısıtlamaları bazal metabolizma hızını bozabilir, hormonal çöküşe (tiroit/testosteron/östrojen düşüşü) ve kas kaybına yol açabilir. Bu tür tehlikeli kısıtlamaları desteklemiyorum. Lütfen beslenme planlaması için bir diyetisyen veya beslenme uzmanına danışın."*
+
 ---
 
-## 💊 3. Bilimsel Takviye Kütüphanesi & Semptom Öneri Motoru
+## 🌿 5. Kırmızı Bayrak Eşik Motoru, Sabit Çerçeve Uyarısı & Ağrı Giderici Rehabilitasyon (Pain Recovery)
+
+*(Detaylı Kullanıcı Notu: Ağrıların geçmesi için bilimsel onaylanmış ufak çaplı egzersizleri hareketleri anlatan gösteren bir yapı da olabilir. Eklem ağrısı ve kas ağrısı olduğunda ne boyutta sıkıntılı olduğunu anlayacak ve ona göre antrenmanda değişiklik yapabilecek bot, bunu yapmanı tavsiye etmiyorum o yüzden istersen çıkaralım diye soracak ve onun geçmesi için tavsiyeler verecek eğer karşıdaki isterse. Mesela eklemleri ağrıyan birine uygun takviye önerebiliriz veya gıda da olabilir. Alternatif her zaman vardır ve doğallıktan yanayız.)*
+
+```mermaid
+graph TD
+    A[Kullanıcı Bildirimi: 'Dizimde/Dirseğimde ağrı/sızı var'] --> B{Semptom & Ağrı Eşik Analizcisi}
+    B -->|🔴 Kırmızı Bayrak Semptomları| C[Hard Guardrail:\n'Bu belirtiler tıbbi değerlendirme gerektirir.\nDoğrudan hekime/fizyoterapiste danış!']
+    B -->|🟢 DOMS / Hafif Hamlık| D[Antrenman Değişiklik & Mobilite Önerisi:\n'Bu hareketi çıkaralım mı veya nötr tutuşla değiştirelim mi?']
+    D -->|Kullanıcı Onayı| E[Hareketi Çıkarma / Eklemi Yormayan Alternatifle Değiştirme]
+    D -->|Kullanıcı İsteğine Bağlı| F[Ağrının Geçmesi İçin Doğal Gıda & İyileşme Protokolü]
+    F --> G[1. İlikli Kemik Suyu, Zencefil/Zerdeçal\n2. 3D Animasyonlu Fizik Tedavi Egzersizleri]
+```
+
+### 🔹 1. "Doğallık ve Gerçek Gıda" İlkesi (Natural Food First)
+* Yapay zeka hiçbir zaman ilk seçenek olarak fabrikasyon supplement satmaya çalışmaz. **Her zaman ilk önce doğadan gelen gerçek gıda alternatiflerini sunar.** Takviyeler sadece ikincil pratik seçenek olarak listelenir.
+
+### 🔹 2. Kırmızı Bayrak (Red-Flag) Eşik Sistemi & Tavsiye Sınırı
+Sistem ağrı ve rahatsızlık bildirimlerini iki kesin eşik seviyesinde değerlendirir:
+* 🔴 **Kırmızı Bayrak Semptomları (Hard Guardrail):**
+  - **Semptomlar:** Gece uykudan uyandıran ağrı, belirgin eklem şişliği/morarma, keskin batan sızı, eklemde kitlenme ve belirgin hareket kısıtlılığı.
+  - **Eylem:** Sistem bu durumda yumuşak bir tavsiye vermez; öneri sunmayı **derhal durdurur (Hard Guardrail)** ve doğrudan net bir yönlendirme yapar:
+    > 🔴 *"Bu belirtiler (gece ağrısı, eklem şişliği, keskin sızı) tıbbi değerlendirme gerektirebilecek ciddi sinyallerdir. Bu aşamada antrenman veya egzersiz önerisi sunmam doğru olmaz. Lütfen vakit kaybetmeden bir hekime veya fizyoterapiste danışın."*
+* 🟢 **Hafif / Yaygın Durumlar (Normal Akış):**
+  - DOMS (gecikmeli kas hamlığı), hafif gerginlik veya antrenman yorgunluğunda sistem normal akışta kalır, doğal gıda, esneme ve hafif mobilite tavsiyeleri vermeye devam eder.
+
+### 🔹 3. Sabit Çerçeve Uyarı Metni (Fixed Disclaimer Footer)
+* Ağrı, semptom, beslenme ve takviye konularındaki **her diyalog yanıtının altında** sabit ve görünür bir şekilde şu metin yer alır:
+  > *ℹ️ **Bilgilendirme Notu:** Bu yanıt kanıta dayalı genel spor bilimi ve beslenme tavsiyesidir; tıbbi teşhis veya tedavi niteliği taşımaz.*
+
+### 🔹 4. Antrenmanda Dinamik Değişiklik & Kullanıcı Onaylı Çıkarma
+* **Kullanıcı:** *"Incline Press yaparken sağ omuz ve dirsek eklemimde batan bir sızı hissediyorum."*
+* **Yapay Zeka Uyarısı & Teklifi:**
+  * ⚠️ *"Omuz ve dirsek eklemindeki bu keskin sızı sakatlık riski taşıyor. Bu durumda Incline Barbell Press yapmanı tavsiye etmiyorum. İstersen bu hareketi bugünkü antrenmanından çıkaralım mı yoksa ekleme yük bindirmeyen Nötr Tutuşlu Dumbbell Cable Press ile değiştirelim mi?"*
+
+### 🔹 5. Bilimsel Onaylı Ağrı Giderici Rehabilitasyon & Mobilite Egzersizleri
+Ağrı tespit edildiğinde yapay zeka kullanıcıya **fizik tedavi klinik araştırmalarıyla kanıtlanmış hafif rehabilitasyon hareketlerini** önerir ve gösterir:
+* 🦴 **Omuz / Dirsek Sızısı İçin:** *Doorway Pec Stretch, Band Face Pulls, Scapular Wall Slides* (Rotator cuff rahatlatma).
+* 🦵 **Diz / Tendon Ağrısı İçin:** *Poliquin Step-Ups, Isometric Spanish Squat Hold* (Diz kıkırdak ve tendon yükünü hafifletme).
+* 🧘‍♂️ **Bel Ağrısı İçin:** *Cat-Cow Stretch, Bird-Dog, McGill Big 3* (Omurga dekompresyonu).
+* 🎥 **Animasyonlu Rehabilitasyon Kartları:** Önerilen her rehabilitasyon hareketi için canlı **3D / GIF Animasyonu**, set/süre bilgisi (*Örn: 3 set x 30 saniye izometrik kasılma*) ve püf noktaları görsel olarak sunulur.
+
+---
+
+## 💊 6. Bilimsel Takviye Kütüphanesi, Reçeteli İlaç Etkileşim Kontrolü & Semptom Motoru
 
 *(Detaylı Kullanıcı Notu: Suplementlerin hepsinin olduğu bir sekme de olacak. Bilimsel değeri olan en baba araştırmalara dayanarak hepsinin yorumlarının yapıldığı bir sekme. Kullanıcı uykum geliyor dediğinde ona göre bot öneri yapacak, kullanıcı da sekmeden o supplementi inceleyebilecek, görünüşünü vs.)*
 
@@ -88,42 +194,14 @@ graph TD
   * *"Uyku kalitesi ve toparlanma için Magnezyum Bisglisinat ile Aşvaganda araştırmalarda öne çıkıyor. Antrenman odağı içinse Kafein Anhidroz etkili."*
   * **İnteraktif Kart:** **`[👉 Takviyeler Sekmesinde Magnezyum Bisglisinat'ı İncele]`** butonuna tıklayan kullanıcı doğrudan ilgili takviyenin bilimsel inceleme kartına ve görseline yönlendirilir.
 
----
-
-## 🌿 4. Doğal Gıda Öncelikli Eklem/Kas Ağrısı Analizcisi & Ağrı Giderici Rehabilitasyon Motoru
-
-*(Detaylı Kullanıcı Notu: Ağrıların geçmesi için bilimsel onaylanmış ufak çaplı egzersizleri hareketleri anlatan gösteren bir yapı da olabilir. Eklem ağrısı ve kas ağrısı olduğunda ne boyutta sıkıntılı olduğunu anlayacak ve ona göre antrenmanda değişiklik yapabilecek bot, bunu yapmanı tavsiye etmiyorum o yüzden istersen çıkaralım diye soracak ve onun geçmesi için tavsiyeler verecek eğer karşıdaki isterse. Mesela eklemleri ağrıyan birine uygun takviye önerebiliriz veya gıda da olabilir. Alternatif her zaman vardır ve doğallıktan yanayız.)*
-
-```mermaid
-graph TD
-    A[Kullanıcı Bildirimi: 'Dizimde/Dirseğimde ağrı/sızı var'] --> B{Ağrı Türü & Şiddet Analizcisi}
-    B -->|Sakatlık Riski / Keskin Sızı| C[Antrenman Değişiklik Uyarısı:\n'Bu hareketi yapmanı tavsiye etmiyorum, istersen çıkaralım mı?']
-    C -->|Kullanıcı Onayı| D[Hareketi Çıkarma / Eklemi Yormayan Alternatifle Değiştirme]
-    C -->|Kullanıcı İsteğine Bağlı| E[Ağrının Geçmesi İçin Doğal Gıda & İyileşme Protokolü]
-    E --> F[1. İlikli Kemik Suyu, Zencefil/Zerdeçal\n2. 3D Animasyonlu Fizik Tedavi Egzersizleri]
-```
-
-### 🔹 1. "Doğallık ve Gerçek Gıda" İlkesi (Natural Food First)
-* Yapay zeka hiçbir zaman ilk seçenek olarak fabrikasyon supplement satmaya çalışmaz. **Her zaman ilk önce doğadan gelen gerçek gıda alternatiflerini sunar.** Takviyeler sadece ikincil pratik seçenek olarak listelenir.
-
-### 🔹 2. Ağrı Türü & Şiddet Boyutunun Tespiti (Pain Severity Rating)
-* Bot kullanıcının belirttiği ağrının yapıcı kas ağrısı mı (DOMS) yoksa tendon/eklem sakatlık sızısı mı olduğunu boyutuna göre analiz eder.
-
-### 🔹 3. Antrenmanda Dinamik Değişiklik & Kullanıcı Onaylı Çıkarma
-* **Kullanıcı:** *"Incline Press yaparken sağ omuz ve dirsek eklemimde batan bir sızı hissediyorum."*
-* **Yapay Zeka Uyarısı & Teklifi:**
-  * ⚠️ *"Omuz ve dirsek eklemindeki bu keskin sızı sakatlık riski taşıyor. Bu durumda Incline Barbell Press yapmanı tavsiye etmiyorum. İstersen bu hareketi bugünkü antrenmanından çıkaralım mı yoksa ekleme yük bindirmeyen Nötr Tutuşlu Dumbbell Cable Press ile değiştirelim mi?"*
-
-### 🔹 4. Bilimsel Onaylı Ağrı Giderici Rehabilitasyon & Mobilite Egzersizleri
-Ağrı tespit edildiğinde yapay zeka kullanıcıya **fizik tedavi klinik araştırmalarıyla kanıtlanmış hafif rehabilitasyon hareketlerini** önerir ve gösterir:
-* 🦴 **Omuz / Dirsek Sızısı İçin:** *Doorway Pec Stretch, Band Face Pulls, Scapular Wall Slides* (Rotator cuff rahatlatma).
-* 🦵 **Diz / Tendon Ağrısı İçin:** *Poliquin Step-Ups, Isometric Spanish Squat Hold* (Diz kıkırdak ve tendon yükünü hafifletme).
-* 🧘‍♂️ **Bel Ağrısı İçin:** *Cat-Cow Stretch, Bird-Dog, McGill Big 3* (Omurga dekompresyonu).
-* 🎥 **Animasyonlu Rehabilitasyon Kartları:** Önerilen her rehabilitasyon hareketi için canlı **3D / GIF Animasyonu**, set/süre bilgisi (*Örn: 3 set x 30 saniye izometrik kasılma*) ve püf noktaları görsel olarak sunulur.
+### 🔹 4. Reçeteli İlaç & Takviye Çakışma Güvenlik Adımı (Drug-Supplement Interaction Check)
+* Kullanıcı düzenli kullandığı reçeteli bir ilacı (örneğin kan sulandırıcılar, tansiyon ilaçları, tiroit hormonları vb.) belirttiğinde, sistem önerdiği takviye ile ilacın olası çakışmasını sorgular.
+* **Güvenlik Uyarısı:** Örn: *Kan sulandırıcı (Varfarin) kullanan kullanıcıya yüksek doz Omega-3 veya E Vitamini önermeden önce:*
+  > ⚠️ *"Düzenli kullandığın reçeteli ilacın (Kan sulandırıcı) ile yüksek doz Omega-3 / Ginko Biloba gibi takviyelerin etkileşim riski olabilir. Bu takviyeyi almadan önce ilacı reçete eden hekiminle veya eczacınla teyit etmeni öneririm."* (Sorumlu yönlendirme mantığı).
 
 ---
 
-## 💊 5. Çapraz Takviye & Antrenman Harmanlama Motoru (Cross-Synergy Engine)
+## 💊 7. Çapraz Takviye & Antrenman Harmanlama Motoru (Cross-Synergy Engine)
 
 *(Detaylı Kullanıcı Notu: Diyalog sırasında aldığı takviyeleri söyleyince antrenman bilgisiyle ve o haftaki bilgilerle harmanlayıp şu durumlar şu yönden iyi/kötü diye yorumlar da yapacak.)*
 
@@ -150,7 +228,7 @@ Kullanıcı diyalog esnasında kullandığı takviyeleri söylediğinde yapay ze
 
 ---
 
-## 🤝 6. Arkadaş Canlısı & Empatik Sohbet Yoldaşı Modülü (Friendly Companion Engine)
+## 🤝 8. Arkadaş Canlısı & Empatik Sohbet Yoldaşı Modülü (Friendly Companion Engine)
 
 *(Detaylı Kullanıcı Notu: Sadece gym konuşmaya gerek yok, sıkıldığında basit diyalogları da karşılayabilmek lazım, karşıdaki yalnız hissetmemeli.)*
 
@@ -174,7 +252,7 @@ graph TD
 
 ---
 
-## 🧍 7. 4 Aşamalı Kas Haritası & Biyomekanik Motoru (Ağırsağlam Modeli)
+## 🧍 9. 4 Aşamalı Kas Haritası, Cinsiyet & Vücut Tipi Biyomekanik Motoru (Ağırsağlam Modeli)
 
 *(Detaylı Kullanıcı Notu: Ağırsağlam'ın insan figürü üzerinden kas grubu seçip ona yönelik hareketleri sıraladığı ve o hareketin hangi bölgeyi ne kadar fazla çalıştırdığını renklerle ifade ettiği bir fikir uygulanacak. Sekme sekme bölümler olacak beslenme hareketler gibi. Hareketler bölümünde hareketlerin yapılışı yararları gereklilikleri ve gereksizliği negatif pozitif düzeyde belirlenecek, hangi hareketin ne kadar iyi olduğunu seviyelerle karşılaştırarak analiz edeceğiz.)*
 
@@ -190,9 +268,13 @@ graph TD
 | 🟢 **Seviye 1 (Stabilizör / Denge)**| **%25 - %50** | Dengeyi sağlayan ve eklem/omurgayı sabitleyen kaslar | *Squat'taki Core / Karın ve Erector Spinae aktivasyonu* |
 | 🚫 **Pasif Kaslar (Gizli)** | **%0 - %25** | Kas gelişimine etki etmeyen pasif alanlar haritada gösterilmez | *Temiz Görsel Odak* |
 
+### 🔹 Cinsiyet & Vücut Tipi Farklılaştırması (Gender & Morphotype Differentiation)
+* **Cinsiyet Parametresi (Kadın / Erkek):** Kadın sporcularda kalça Q-açısı, pelvis genişliği ve tip-1 kas lifi toparlanma hızı dikkate alınarak egzersiz açıları ve hacim toleransı otomatik adapte edilir.
+* **Vücut Tipi & Anatomik Yapı (Ektomorf / Mezomorf / Endomorf):** Uzun kemik boyu (femur/humerus oranı), toraks yapısı ve eklem esnekliğine göre en ideal biyomekanik hareket varyasyonları önerilir.
+
 ---
 
-## 🔁 8. Kişiselleştirilmiş AI Antrenman & Canlı Koçluk Döngüsü
+## 🔁 10. Kişiselleştirilmiş AI Antrenman, Yorgunluk & Deload Adaptasyon Döngüsü
 
 ### 1. 🎯 Aşama 1: Onboarding & Hedef Tanımlama
 *(Detaylı Kullanıcı Notu: Gelişim antrenman kalitesi gibi parametreler olacak. Ben her şeyden önce söyleyeceğim amacım şu, şöyle bir stil belirledim bu şekilde olmasını istiyorum diye. Bot bana bir roadmap çıkaracak, gelişim çubuğu oluşturacak, kısa vadeli planlar verecek. Bu bilgileri öğrendiği şeylerden alacak.)*
@@ -212,9 +294,13 @@ graph TD
 *(Detaylı Kullanıcı Notu: Bot bana başta haftada 5 gün önerdiyse veya ben 5 istediysem 5 günün sonunda o günün analizi üstüne haftalık analiz verecek. Ne seviyede gelişim sağladım, neler eksikti, neler doğruydu, tavsiyeler, düşünceler, hacim ve mekanik gerilim yeterli miydi gibi bir özet. Ve bu sonraki haftaki roadmap'i etkiler çünkü kişiselleştirilmiş istiyorum.)*
 * **Adaptive Periodization:** Haftalık analiz doğrudan gelecek haftanın antrenman şiddetini, set sayılarını ve yol haritasını günceller.
 
+### 5. 📉 Aşama 5: Yorgunluk Sinyalleri & Deload (Hafifletme Haftası) Motoru
+* Sistem sürekli aşırı yükleme yapmaz; kullanıcının RPE zorlanma skoru yükseldiğinde, performans plato çizdiğinde veya uyku/eklem yorgunluğu algılandığında sistemi 1 hafta geriye çeker.
+* **Deload Planlaması:** Antrenman hacmi (set sayıları) %40 düşürülür, ağırlıklar %20 azaltılır; merkezi sinir sistemi (SSS) ve eklem kıkırdaklarının tam toparlanması sağlanır.
+
 ---
 
-## 🔬 9. %100 Kanıta Dayalı Spor Bilimi & Hedef Motoru
+## 🔬 11. %100 Kanıta Dayalı Spor Bilimi & Hedef Motoru
 
 *(Detaylı Kullanıcı Notu: Mesela yağ yakmak isteyen birine öneriler de değişebilir, tamamen kişiye göre şekil alacak ve her şey bilimsel olacak, tüm süreçler böyle.)*
 
@@ -232,7 +318,7 @@ graph TD
 
 ---
 
-## 🧠 10. Spor Psikolojisi & Mr. Olympia Şampiyon Zihniyeti
+## 🧠 12. Spor Psikolojisi & Mr. Olympia Şampiyon Zihniyeti
 
 *(Detaylı Kullanıcı Notu: Bu işin psikolojisi de önemli. Yorulmaması, destekleyici olmak gibi detayları da boğmadan serpiştirmek gerek. Spor psikolojisi, Mr. Olympia'ların motivasyon taktikleri gibi bilgilere de veritabanında kayıt edilebilir.)*
 
@@ -241,12 +327,36 @@ graph TD
 
 ---
 
-## 📑 11. Geliştirme Öncelik Haritası (Roadmap)
+## 📑 13. Geliştirme Öncelik & Yapılabilirlik Haritası (Phased Implementation Roadmap)
 
 ```text
-Faz 1 (MVP)      : Fizyoloji/Biyokimya RAG Chatbot + Empatik Sohbet Yoldaşı + Besin Takip
-Faz 2 (Doğal/Rehab): Ağrı Giderici Rehabilitasyon Egzersizleri & Bilimsel Supplement Kütüphanesi
-Faz 3 (Anatomi)  : Odaklanmış 4 Aşamalı Kas Haritası (İzole/Compound) + Animasyonlu Menü
-Faz 4 (AI Koçluk): Canlı Rehberlik + Şiddete Bağlı Beslenme & Haftalık AI Dönemleme Motoru
-Faz 5 (Gelecek)  : Vücut Simetrisi & Fotoğraf Analizi (Gelecek Aşama)
+🟢 FAZ 1 — Güvenlik, Yasal Altyapı & Çekirdek MVP RAG Motoru (Yüksek Öncelik / Yüksek Yapılabilirlik)
+├── 1. Sabit Çerçeve Uyarı Metinleri (Medical Disclaimer Footer)
+├── 2. KVKK Uyum Metni + Açık Rıza + AES-256 Veritabanı Kolon Şifrelemesi
+├── 3. 100+ Golden Q&A Eval Test Seti + System Prompt Versiyonlama & CI/CD Otomatik Regresyon Gate (MVP Şartı!)
+├── 4. Tıklanabilir Kaynak İzlenebilirliği (Citation Provenance: PMCID/DOI)
+└── 5. 3 Katmanlı RAG Deposu (Meta-Analizler, Examine/MASS/SBS Sentez, PubMed API)
+
+🟡 FAZ 2 — Kırmızı Bayrak Eşik Motoru & Akıllı Semptom/İlaç Güvenliği (Yüksek Öncelik / Orta Yapılabilirlik)
+├── 1. Kırmızı Bayrak (Red-Flag) Eşik Sistemi & Hard Guardrail (Doktora/Fizyoterapiste Sevk)
+├── 2. Reçeteli İlaç & Takviye Etkileşim Kontrolü (Drug-Supplement Interaction Guard)
+├── 3. Hassas Beslenme & Yeme Bozukluğu (Disordered Eating) Guardrail'ı (Aşırı Düşük Kalori Blokajı)
+├── 4. Doğal Gıda Öncelikli Rehabilitasyon & Mobilite Önerileri
+└── 5. "🔄 Literatürde Tartışmalı" Etiketi & Çift Katmanlı Çapraz Doğrulama
+
+🟠 FAZ 3 — Kişiselleştirilmiş Anatomi, Cinsiyet & Vücut Tipi Haritası (Orta Öncelik / Orta Yapılabilirlik)
+├── 1. Kas Haritasında Cinsiyet Parametresi (Kadın/Erkek Fizyolojisi & Pelvis/Q-Açısı)
+├── 2. Vücut Tipi Parametresi (Ektomorf / Mezomorf / Endomorf Kemik/Biyomekanik Uyarlama)
+├── 3. 4 Aşamalı Renk Kodlu Kas Aktivasyon Haritası (İzole vs Compound)
+└── 4. 3D / GIF Animasyonlu Rehabilitasyon Kartları
+
+🔵 FAZ 4 — Dinamik AI Dönemleme, Yorgunluk & Deload Motoru (Orta Öncelik / İleri Yapılabilirlik)
+├── 1. Adaptive Periodization & Haftalık AI Gelişim Raporlaması
+├── 2. Yorgunluk Sinyalleri & Deload (Hafifletme Haftası) Motoru (RPE & Uyku düşüşünde set/ağırlık düşürme)
+├── 3. Çapraz Takviye & Antrenman Harmanlama Motoru (Cross-Synergy Engine)
+└── 4. Retraction & Periyodik Re-indexing Cron Job (Geri çekilen makalelerin silinmesi)
+
+🟣 FAZ 5 — Gelecek Vizyon & İleri AI Teknolojileri (Düşük Öncelik / Karmaşık Yapılabilirlik)
+├── 1. Vücut Simetrisi & Fotoğraf Tabanlı AI Postür Analizi
+└── 2. Gerçek Zamanlı Sesli Koçluk (Real-time Audio Coaching)
 ```
