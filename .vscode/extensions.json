@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "bierner.markdown-mermaid",
+    "vscjava.vscode-mermaid-preview",
+    "ms-python.python",
+    "dbaeumer.vscode-eslint"
+  ]
+}

@@ -16,8 +16,9 @@ Tüm bilgi (kılavuz + sipariş + garanti) `data/*.md`'de; tek chain oradan çek
 
 ---
 
-## T0 — Ortam kurulumu + git
+## T0 — Ortam kurulumu + git (Özet: PowerShell, .venv 3.13, pip requirements, .env API key ve git takibi kuruldu)
 **Öğren:** terminal, venv, pip, `.env`/API key, git (LEARN.md §0, §1, §2, §8).
+*(Sonradan Eklenen: .env.example GOOGLE_API_KEY hizalaması, requirements.txt 9 kritik kütüphane kilitlenmesi, pyrightconfig.json & .vscode/settings.json IDE konfigürasyonları [TAMAMLANDI ✅])*
 
 **Adımlar:**
 1. PowerShell aç, proje klasörüne gir:
@@ -50,8 +51,9 @@ Tüm bilgi (kılavuz + sipariş + garanti) `data/*.md`'de; tek chain oradan çek
 
 ---
 
-## T1 — Tek RAG chain (`rag.py`)  ← projenin kalbi
+## T1 — Tek RAG chain (`rag.py`)  ← projenin kalbi (Özet: Markdown verilerini yükleme, RecursiveTextSplitter ile parçalama, Embeddings + FAISS ve LCEL RAG zinciri)
 **Öğren:** embedding, vector DB, vector search, RAG, LCEL chain (LEARN.md §3, §4, §5, §6).
+*(Sonradan Eklenen: LangChain LCEL RAG Zinciri, "bu bilgi elimde yok" guardrail kuralı, BM25 + PGVector RRF Hibrit Arama entegrasyonu [TAMAMLANDI ✅])*
 
 Amaç: `data/` içindeki 3 markdown dosyasını (kılavuz + sipariş + garanti) okuyup
 tek bir chain'e ver; soru sorunca en yakın metni bulup ona dayalı cevap yazsın.
@@ -99,8 +101,9 @@ tek bir chain'e ver; soru sorunca en yakın metni bulup ona dayalı cevap yazsı
 
 ---
 
-## T2 — CLI (`cli.py`)
+## T2 — CLI (`cli.py`) (Özet: Terminal üzerinden while döngüsü ile soru-cevap CLI arayüzü)
 **Öğren:** `input()` ile terminalden veri okuma, `while` döngüsü.
+*(Sonradan Eklenen: cli.py scriptinin pgvector ve async yapıya güncellenmesi, safe_load_faiss bağımlılığının temizlenmesi [TAMAMLANDI ✅])*
 
 **Adımlar (cli.py aç, sıfırdan yaz — kısa dosya):**
 1. `from rag import answer`
@@ -118,8 +121,9 @@ cevaplıyor, `çık` yazınca kapanıyor.
 
 ---
 
-## T3 — FastAPI (`api.py`)
+## T3 — FastAPI (`api.py`) (Özet: FastAPI HTTP POST /chat endpoint'i Pydantic ChatIn/ChatOut ile sunuldu)
 **Öğren:** FastAPI, HTTP POST, JSON body, chain'i endpoint'e bağlama (LEARN.md §7).
+*(Sonradan Eklenen: FastAPI /v1/chat endpoint'i Pydantic ChatIn/ChatOut şemalarına bağlandı, min_length=1 validasyonu eklendi [TAMAMLANDI ✅])*
 
 **Adımlar (api.py içindeki TODO'yu doldur):**
 1. `from fastapi import FastAPI` → `from rag import answer` → `app = FastAPI()`
@@ -136,7 +140,7 @@ cevaplıyor, `çık` yazınca kapanıyor.
 
 **Takılırsan:** `uvicorn bulunamadı` → venv aktif değil. Port doluysa `--port 8001` ekle.
 
-**Commit:** `git commit -m "T3: FastAPI /chat çalışıyor"`
+**Commit:** `T3: FastAPI /chat çalışıyor"`
 
 ---
 

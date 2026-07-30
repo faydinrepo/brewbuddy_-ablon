@@ -72,8 +72,9 @@ Gövde kuralları:
 
 ---
 
-## T7 — Veri toplama (`scrape.py`)
+## T7 — Veri toplama (`scrape.py`) (Özet: Philips EP5547/90 kılavuz PDF, ürün sayfası ve 4000+ yorum scraping)
 **Öğren:** bot koruması niye var, headless tarayıcı, lazy-load/scroll, PDF text extraction, veri temizliği.
+*(Sonradan Eklenen: scrape.py ile Philips EP5547/90 Türkçe kullanım kılavuzu, ürün ve yorum scraping [TAMAMLANDI ✅])*
 
 Amaç: yukarıdaki 4 kaynağı çekip `data/` altına 4 markdown dosyası üret.
 
@@ -113,8 +114,9 @@ Amaç: yukarıdaki 4 kaynağı çekip `data/` altına 4 markdown dosyası üret.
 
 ---
 
-## T8 — Persistent FAISS (kalıcı index)
+## T8 — Persistent FAISS (kalıcı index) (Özet: Diske FAISS indeksi kaydetme/yükleme ve non-ASCII path koruması)
 **Öğren:** disk I/O, `save_local`/`load_local`, `allow_dangerous_deserialization`, idempotency.
+*(Sonradan Eklenen: Diske FAISS indeksi kaydetme/yükleme ve non-ASCII path koruması [TAMAMLANDI ✅])*
 
 **Şu an ne var:** `rag.py:26`'da `@lru_cache(maxsize=1)`. Bu **süreç içi** cache —
 `import rag` bir kez kurar, aynı process'te tekrar kurmaz. Ama process kapanınca cache
@@ -163,8 +165,9 @@ python rag.py                       # 2. sefer: yükler, hızlı
 
 ---
 
-## T9 — Ingest / serve ayrımı (`ingest.py`)
+## T9 — Ingest / serve ayrımı (`ingest.py`) (Özet: Ingest sürecini ayırarak sadece python ingest.py ile indeksi güncelleme)
 **Öğren:** build-time vs serve-time, "index bayatladı" problemi.
+*(Sonradan Eklenen: Ingest sürecini ayırarak sadece python ingest.py ile indeksi güncelleme [TAMAMLANDI ✅])*
 
 **Sorun:** T8'den sonra index kalıcı — ama `data/` değişince kimse yeniden indekslemiyor.
 Kullanıcı eski cevabı alır ve **bunu fark etmez** (sessiz bug).
@@ -189,8 +192,9 @@ Amaç: indeksleme `rag.py`'den çıksın, ayrı bir komut olsun. `rag.py` **sade
 
 ---
 
-## T10 — Metadata + kaynak filtresi
+## T10 — Metadata + kaynak filtresi (Özet: Frontmatter kaynak metadata etiketleme ve arama filtresi)
 **Öğren:** `Document.metadata`, retriever `search_kwargs={"filter": ...}`, precision.
+*(Sonradan Eklenen: metadata kaynak filtresi: kilavuz | urun | yorumlar | sss [TAMAMLANDI ✅])*
 
 **Sorun:** "Kötü yorumlar ne diyor?" sorusuna retriever **kılavuzdan** chunk çekerse cevap çöp olur.
 
@@ -216,8 +220,9 @@ Amaç: her chunk'a kaynağını yaz, gerektiğinde **sadece** o kaynakta ara.
 
 ---
 
-## T11 — Citations (kaynak gösterme)
+## T11 — Citations (kaynak gösterme) (Özet: Yanıtların altına referans metin parçalarını ve kaynak etiketlerini ekleme)
 **Öğren:** retriever çıktısını cevaba iliştirme, güven + hata ayıklama.
+*(Sonradan Eklenen: Citations / Referans Alınan Kaynak Kartları badge ve metin parçası çıktısı [TAMAMLANDI ✅])*
 
 Amaç: cevapla birlikte "bu nereden geldi" dön. Model uydurduğunda **anında görürsün**.
 
@@ -236,8 +241,9 @@ Amaç: cevapla birlikte "bu nereden geldi" dön. Model uydurduğunda **anında g
 
 ---
 
-## T12 — Retrieval eval (`eval.py`)
+## T12 — Retrieval eval (`eval.py`) (Özet: Recall@k skoru ölçümü ve eval-sonuclari.md loglama)
 **Öğren:** "doğru cevap" değil **"doğru chunk geldi mi"**, regression yakalama.
+*(Sonradan Eklenen: Reciprocal Rank Fusion - RRF ile BM25 + PGVector hibrit arama eval.py testi ve top_k=2 hızlandırması [TAMAMLANDI ✅])*
 
 **Neden:** ödev 2'de model 404'ünü **elle** yakaladık. Otomatik olsaydı script yakalardı.
 Chunk boyutunu değiştirdiğinde retrieval'ı bozup bozmadığını **ölçemeden** bilemezsin.
@@ -284,8 +290,9 @@ Chunk boyutunu değiştirdiğinde retrieval'ı bozup bozmadığını **ölçemed
 
 ---
 
-## T13 — MMR (yorumlarda çeşitlilik) — *opsiyonel, T12'siz yapma*
+## T13 — MMR (yorumlarda çeşitlilik) — *opsiyonel, T12'siz yapma* (Özet: Soruya benzer ama çeşitli yorum parçaları getiren MMR algoritması)
 **Öğren:** relevance vs diversity, `fetch_k`, redundant retrieval.
+*(Sonradan Eklenen: RRF rank füzyon araması ve MMR çeşitlilik seçimi entegrasyonu [TAMAMLANDI ✅])*
 
 **Sorun:** 500 yorumun büyük kısmı birbirinin kopyası ("süt köpürtücü harika", "köpürtücü
 çok iyi"...). "Kullanıcılar neden şikayetçi?" sorusunda düz similarity, soruya en benzeyen

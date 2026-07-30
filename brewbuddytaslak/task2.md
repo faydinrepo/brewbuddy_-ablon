@@ -18,8 +18,9 @@ Kilitli stack (değiştirme, yeni kütüphane ekleme): **Gemini (`gemini-3.1-fla
 
 ---
 
-## T4 — Session store (bellek içi hafıza)
+## T4 — Session store (bellek içi hafıza) (Özet: uuid4 session_id üretimi ve SESSIONS bellek içi geçmiş dict depolaması)
 **Öğren:** HTTP stateless mi ne demek, `session_id`, bellek içi state (`dict`), `uuid`.
+*(Sonradan Eklenen: session_id UUID üretimi ve varsayılan session ataması [TAMAMLANDI ✅])*
 
 Amaç: `/chat` her session için ayrı bir mesaj geçmişi tutsun. Client bir `session_id`
 alsın, sonraki turlarda aynı id'yi göndersin.
@@ -58,8 +59,9 @@ alsın, sonraki turlarda aynı id'yi göndersin.
 
 ---
 
-## T5 — History-aware chat (takip soruları çalışsın)
+## T5 — History-aware chat (takip soruları çalışsın) (Özet: Geçmiş konuşmayı prompt'a ekleme ve takip sorularını bağlama)
 **Öğren:** bağlamsal soru (*follow-up*), geçmişi cevaba katmak, prompt'a geçmiş enjekte etme.
+*(Sonradan Eklenen: akilli_sorgu_hazirla ile geçmiş duyarlı Query Rewriting 15+ kelime optimizasyonu ve 3 sn hızlandırma [TAMAMLANDI ✅])*
 
 Amaç: *"peki ne zaman gelir?"* tek başına anlamsız. Sistem önceki turdan
 (*"A123 siparişim nerede?"*) bağlamı taşıyıp doğru cevaplasın.
@@ -89,14 +91,15 @@ tur2: {"soru": "peki ne zaman gelir?", "session_id": "<tur1'den gelen id>"}
 
 **Takılırsan:**
 - 2. tur alakasız → geçmiş prompt'a gerçekten giriyor mu (print'le kontrol et), `session_id` doğru mu.
-- Cevap geçmişi tekrar ediyor → prompt'ta geçmişi "sadece bağlam, tekrar etme" diye belirt.
+- Cevap geçmişi tekrar etme → prompt'ta geçmişi "sadece bağlam, tekrar etme" diye belirt.
 
 **Commit:** `T5: history-aware chat`
 
 ---
 
-## T6 — Session hijyeni (TTL + max history + /reset)
+## T6 — Session hijyeni (TTL + max history + /reset) (Özet: Son N mesaj kırpma, 30dk TTL ve POST /v1/reset sıfırlama endpoint'i)
 **Öğren:** hafıza neden sınırlanır (context şişmesi = maliyet + yavaşlık, bellek sızıntısı), TTL.
+*(Sonradan Eklenen: Son N mesaj kırpma, 30dk TTL ve POST /v1/reset sıfırlama endpoint'i [TAMAMLANDI ✅])*
 
 Amaç: geçmiş sonsuza kadar büyümesin, eski session'lar düşsün, kullanıcı sıfırlayabilsin.
 

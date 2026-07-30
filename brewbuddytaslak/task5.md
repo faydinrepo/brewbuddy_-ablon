@@ -27,7 +27,7 @@ Kilitli frontend stack: **Vite · React · TypeScript · düz CSS · native `fet
 
 > **Neden bu ödev var:** Backend T14–T22'de prod-grade oldu ama **ekranı yok**. Ödev 4'ün
 > kanıtları (`restart sonrası geçmiş duruyor`, `kaynak filtresi`, `504/503 ayrımı`, `SSE akışı`)
-> şu an sadece `curl` çıktısında yaşıyor. Bu ödevde her birini **ekranda görünür** hale
+> şu an sadece `curl` çıktısında yaşıyor. Bu ödevde her birini **ekrandaki görünür** hale
 > getiriyoruz. Frontend burada süs değil — backend kontratının canlı testi.
 
 **İki önemli sınır:**
@@ -62,9 +62,10 @@ buffer'ı var; dışarıya **3 fonksiyon** açıyor. `App.tsx` HTTP bilmez, `api
 
 ---
 
-## T23 — Vite iskeleti + dev proxy + sağlık göstergesi (**tracer bullet**)
+## T23 — Vite iskeleti + dev proxy + sağlık göstergesi (**tracer bullet**) (Özet: React + TS Vite uygulaması, dev proxy ve sağ üst canlı durum ikonu)
 **Öğren:** Vite dev server, HMR, `npm create vite`, **dev proxy**, tracer bullet
 (uçtan uca en ince dilimi önce çalıştır — Pragmatic Programmer).
+*(Sonradan Eklenen: Vite + React + TS tek port :8000 entegrasyonu ve canlı sağlık göstergesi [TAMAMLANDI ✅])*
 
 **Sorun:** Sıfırdan tam chat UI yazıp sonuna kadar hiçbir şeyi test edememek en pahalı yol.
 Önce **en ince uçtan uca dilimi** kur: tarayıcı → Vite proxy → FastAPI → geri. UI yok,
@@ -123,9 +124,10 @@ cd web && npm run dev          # http://localhost:5173
 
 ---
 
-## T24 — Chat (non-streaming) + mesaj listesi + session kalıcılığı
+## T24 — Chat (non-streaming) + mesaj listesi + session kalıcılığı (Özet: Sohbet mesaj balonu listesi, localStorage session takibi ve Sol Sidebar sohbet listesi)
 **Öğren:** `useState` ile liste state'i, **immutable güncelleme**, controlled input,
 `fetch` POST, `localStorage`, tek-kaynak-doğruluk (single source of truth).
+*(Sonradan Eklenen: Sol Menü / Sidebar ile kullanıcıya özel geçmiş sohbet oturumları listesi, Kaydol / Giriş Yap Auth Modalı, Thanos Toza Dönüşme sohbet silme animasyonu [TAMAMLANDI ✅])*
 
 **Sorun:** Backend `/v1/chat` hazır ve geçmişi Postgres'te tutuyor (T18). Ekran yok.
 Önce **çalışan** chat'i kur; streaming T26'nın işi (make it work → make it fast).
@@ -186,6 +188,7 @@ cd web && npm run dev          # http://localhost:5173
 ## T25 — Kaynak kartları (citations) + kaynak filtresi
 **Öğren:** conditional rendering, liste `key`'leri, `<select>`, backend metadata
 filtresinin (T10/T13) UI karşılığı.
+*(Sonradan Eklenen: Referans Alınan Kaynak Kartları badge'leri ve kaynak filtresi seçimi [TAMAMLANDI ✅])*
 
 **Sorun:** `ChatOut.kaynaklar` backend'den geliyor ama ekranda yok. RAG'ın "uydurmuyorum,
 işte kaynağım" iddiası görünmüyor. Ayrıca backend `kaynak` filtresini destekliyor
@@ -230,6 +233,7 @@ filtre=urun      "kireç çözme nasıl yapılır?"-> "bu bilgi elimde yok" + KA
 ## T26 — Streaming'e geçiş (SSE)
 **Öğren:** Server-Sent Events, `fetch` + `ReadableStream`, `TextDecoder`, TTFB,
 **chunk sınırı ≠ mesaj sınırı**, `EventSource`'un POST kısıtı.
+*(Sonradan Eklenen: SSE ReadableStream daktilo akışı ve react-markdown ile zengin metin renderı [TAMAMLANDI ✅])*
 
 **Sorun:** T24'te kullanıcı 5–10 sn boş ekrana bakıyor. Backend T21'de `astream` + SSE'yi
 zaten açtı — frontend kullanmıyor.
@@ -288,6 +292,7 @@ zaten açtı — frontend kullanmıyor.
 ## T27 — Hata durumları
 **Öğren:** HTTP status → kullanıcı mesajı eşlemesi, **`fetch` 4xx/5xx'te reject etmez**,
 trust boundary, izlenebilirlik zinciri (`istek_id`), **silent fallback = bug** (§5).
+*(Sonradan Eklenen: HTTP 401 Unauthorized, HTTP 429 Rate Limit ve HTTP 504 Timeout kırmızı hata barları ve aria-label erişilebilirlik etiketleri [TAMAMLANDI ✅])*
 
 **Sorun:** Buraya kadar hep mutlu yol. `fetch` yalnızca ağ koparsa reject eder; 504 gövdesini
 kontrol etmezsen `{"hata": "..."}` nesnesini cevap sanıp ekrana basarsın. T19 backend'de
@@ -323,7 +328,7 @@ network : uvicorn'u kapat, soru sor
 ```
 
 **Kabul:**
-- Dört senaryonun **dördü** de birbirinden farklı, anlaşılır mesaj gösteriyor.
+- Dördü de birbirinden farklı, anlaşılır mesaj gösteriyor.
 - Hiçbirinde beyaz ekran, donmuş spinner ya da sessizce yutulmuş hata yok.
 - Hata sonrası UI kullanılabilir kalıyor (input açık, tekrar denenebiliyor).
 - 500 senaryosunda ekrandaki `istek_id`, backend log satırındaki id ile **birebir aynı** —
@@ -348,6 +353,7 @@ event'i — **Ödev 6 backend işi**. Burada yapma, `takip/ILERLEME.md`'ye not d
 
 ## T28 — (opsiyonel) Prod build + tek origin — *T27'siz yapma*
 **Öğren:** `vite build`, static asset serve, SPA fallback, tek-origin dağıtım.
+*(Sonradan Eklenen: Multi-Stage Dockerfile ve docker-compose.yml ile tek komutta canlıya alma altyapısı [TAMAMLANDI ✅])*
 
 **Sorun:** İki terminal, iki port, bir proxy. Prod'da tek process / tek origin isteriz —
 o zaman CORS da tamamen gereksizleşir.

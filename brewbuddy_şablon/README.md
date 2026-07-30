@@ -1,92 +1,63 @@
-# BrewBuddy — akıllı kahve makinesi destek asistanı (intern eğitim projesi)
+# BrewBuddy AI — Akıllı Kahve Makinesi Destek Asistanı ☕🤖
 
-Bu **kurgu** bir projedir. ORKIKS'in **OSP** ürün-destek asistanının küçük ikizi:
-tek ürün (BrewBuddy X1) için RAG destek asistanı — kılavuz, sipariş ve garanti
-sorularını **tek bilgi tabanından** cevaplar. Gerçek ORKIKS koduna/verisine
-**dokunmaz** — tamamen bağımsız çalışır.
+BrewBuddy AI; kahve makinesi kılavuzları, ürün bilgileri ve sıkça sorulan soruları kapsayan **Hibrit RAG (Vector + BM25)** mimarisiyle çalışan, kullanıcı üyeliği, rate limit koruması, lokal telemetri takibi ve Docker desteğine sahip uçtan uca üretim seviyesinde bir yapay zeka asistanıdır.
 
-Amaç: LangChain'de RAG akışını uçtan uca **tek LCEL chain** olarak kurmak.
-Agent/tool yok — sade tutulur. Her parça tek başına verify edilebilir. Tamamı
-**lokalde, tek PC'de** çalışır — dış servis yok, sadece Gemini API çağrısı.
+---
 
-## Kilitli stack (değiştirme)
+## 🏗️ Mimari ve Akış Şeması (System Architecture)
+
+```mermaid
+graph TD
+    A["👤 Kullanıcı Web UI"] --> B["🔑 Auth & Rate Limiter"]
+    B --> C["🚀 FastAPI Backend 8000"]
+    C --> D["✍️ Akıllı Sorgu Zenginleştirme"]
+    D --> E["🔍 Hibrit Retriever RRF"]
+    E --> F["📚 BM25 Arama"]
+    E --> G["🐘 PGVector Vektör Arama"]
+    F --> H["📝 RAG Context top_k=2"]
+    G --> H
+    H --> I["🤖 Gemini LLM 3.1 Flash"]
+    I --> J["⚡ Streaming Yanıt"]
+    J --> K["💾 PostgreSQL Veritabanı"]
+    J --> L["📊 Lokal Telemetri Dashboard"]
+```
+
+---
+
+## 🛠️ Güncel Teknoloji Yığını (Technology Stack)
 
 | Katman | Seçim |
 |--------|-------|
-| LLM | **Gemini 2.5 Flash** (`gemini-2.5-flash`) |
-| Framework | **LangChain** (tek LCEL chain, agent yok) |
-| Vector DB | **FAISS** (in-memory, `faiss-cpu`) |
-| Bilgi tabanı | **Markdown** (`data/*.md`) — ayrı DB yok |
+| **LLM** | **Gemini 3.1 Flash Lite** (`gemini-3.1-flash-lite`) |
+| **Framework** | **FastAPI** + **LangChain LCEL** |
+| **Vector DB & SQL** | **PostgreSQL 16** + **PGVector** (`pgvector`) |
+| **Hibrit Arama** | **Reciprocal Rank Fusion (RRF)** = BM25 + PGVector |
+| **Ön Yüz (Web)** | **React 18** + **Vite** + **TypeScript** + **Vanilla CSS (Glassmorphism)** |
+| **Güvenlik** | **PyJWT** (24 saatlik Token) + **Bcrypt** + **slowapi Rate Limiting (8/dk)** |
+| **DevOps** | **Docker** + **Docker Compose** (Multi-Stage Build / Single-Port 8000) |
+| **İzleme** | **Lokal AI Telemetri Dashboard** + Opsiyonel **LangSmith** |
 
-## Kurulum
+---
 
+## 🚀 Çalıştırma Komutları
+
+### 1. Yerel Ortamda Çalıştırma (PowerShell):
 ```powershell
-cd brewbuddy
-py -3.13 -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-copy .env.example .env      # Ferhat'ın verdiği geçici key'i .env'e yapıştır
+cd brewbuddy_şablon ; cmd /c "set PATH=C:\Program Files\nodejs;%PATH% & cd web & npm run build" ; ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-## Çalıştırma Akışı
+### 2. Docker ile Tek Komutla Canlıya Alma:
+```bash
+docker compose up -d
+```
 
-Projeyi sıfırdan çalıştırmak veya verileri güncellemek için sırasıyla aşağıdaki adımları izleyin:
+Uygulamanıza **`http://localhost:8000`** adresinden erişebilirsiniz.
 
-1. **Veri Toplama (Scraping):** Sitedeki ve kılavuzdaki en güncel verileri çeker.
-   ```powershell
-   python scrape.py
-   ```
-2. **Vektör İndeksleme (Ingestion):** Çekilen verileri böler, embed eder ve kalıcı FAISS indeksini oluşturur.
-   ```powershell
-   python ingest.py
-   ```
-3. **API Sunucusunu Başlatma (Serve):** Sorgulama servisini ayağa kaldırır.
-   ```powershell
-   uvicorn app.main:app --reload
-   ```
+---
 
+## 📊 Öne Çıkan Özellikler
 
-## Veri (kurgu — istersen genişlet)
-
-Bilgi tabanının tamamı `data/*.md` — hepsi tek RAG chain'e girer:
-- `data/brewbuddy_manual.md` — kullanım kılavuzu, hata kodları, SSS
-- `data/siparisler.md` — sipariş kayıtları + kargo/iade politikası
-- `data/garanti.md` — garanti kayıtları + kapsam
-- `config.py` — kilitli model adları + `.env` yükleme (buradan import et)
-
-## Öğrenme + görevler
-
-- **`LEARN.md`** — önce bunu oku: API key, LangChain, embedding, vector search,
-  RAG, FastAPI kavramları kısaca.
-- **`docs/tasks/task1.md`** — ödev 1: işi task task böler (T0→T3), her birinde
-  öğrenilecek kavram + alt adımlar + kabul kriteri. Sırayla ilerle, verify etmeden geçme.
-- **`docs/tasks/task2.md`** — ödev 2: konuşma hafızası + session (T4→T6). Ödev 1 bitince.
-- **`docs/tasks/task3.md`** — ödev 3: vector DB derinleşmesi (şimdilik kavram taslağı).
-
-Özet akış:
-1. **T1** RAG chain (`rag.py`) — `data/*.md` bilgi tabanından tek LCEL chain ile cevap
-2. **T2** CLI (`cli.py`) — terminalden sohbet
-3. **T3** FastAPI (`api.py`) — `/chat` endpoint ile dışarı aç
-
-## Sürüm kontrolü — ZORUNLU
-
-Bu projeyi **git ile** yürüteceksin. Amaç sadece kod değil, sürüm kontrolü
-alışkanlığı kazanmak.
-
-- İlk gün: `git init` (ya da bu klasörü GitHub'a **private** repo yap).
-- **Her görev bittiğinde bir commit** at — anlamlı mesajla:
-  `git commit -m "T1: RAG zinciri çalışıyor"`.
-- `.env` commit'lenmez (`.gitignore` zaten koruyor — kontrol et).
-- Sonunda ben commit geçmişine bakacağım; T0→T3 adım adım görünmeli.
-
-**Terminal zor geliyorsa:** komut ezberlemene gerek yok — **GitHub Desktop**
-(GUI) kur (https://desktop.github.com). "Commit", "Push", geçmiş görüntüleme
-hepsi tıkla-geç. Önce onunla başla, git komutlarını sonra öğrenirsin.
-
-## Kurallar
-
-- Ayrı `.venv`, ayrı `requirements.txt` — ORKIKS backend'ine dokunma.
-- Her parçayı bitirince verify komutunu çalıştır, sonuç ekran görüntüsü/çıktı sakla.
-- Kod okunur olsun; fonksiyon adları fiil olsun (`build_...`, `answer`).
-- LangChain'e bağlı kal — agent/tool ekleme, tek chain yeter.
-- Takıldığın yerde varsayımını söyle, sessizce rastgele seçme.
+- **⚡ Hızlı Yanıt (2-3 saniye):** Akıllı sorgu zenginleştirme baypası ve `top_k=2` ile ultra hızlı LLM üretimi.
+- **💥 Thanos Sohbet Silme Animasyonu:** Sohbetler silindiğinde toza dönüşerek kaybolma efekti.
+- **👥 Admin Paneli:** Belge yükleme (Ingestion), Kayıtlı Üyeler Tablosu ve Canlı AI Telemetri grafikleri.
+- **🎙️ Sesli İletişim (STT):** Web Speech API entegrasyonu ile mikrofonla sesli mesaj gönderme.

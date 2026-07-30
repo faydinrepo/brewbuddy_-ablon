@@ -59,9 +59,10 @@ brewbuddy_şablon/
 
 ---
 
-## T14 — `app/` paket layout'a taşı (**yapısal**)
+## T14 — `app/` paket layout'a taşı (**yapısal**) (Özet: Projeyi app/core, app/services, app/db, app/api modüler katmanlarına taşıma)
 **Öğren:** Python package/module, import path, `__init__.py`, **iki şapka** (yapısal vs
 davranışsal commit ayrı tutulur), preparatory refactoring ("önce zemini temizle, sonra bina").
+*(Sonradan Eklenen: app/ modüler paket mimarisi kuruldu [TAMAMLANDI ✅])*
 
 **Sorun:** T7–T13 sonrası ~7 düz dosya (`api.py`, `rag.py`, `config.py`...). Bu ödevde
 6+ dosya daha gelecek (db, models, repository, testler). Düz dizin karışır. Önce
@@ -106,9 +107,10 @@ python cli.py
 
 ---
 
-## T15 — Config: `pydantic-settings`
+## T15 — Config: `pydantic-settings` (Özet: BaseSettings ile tip güvenli ve açılışta doğrulanan .env yapılandırması)
 **Öğren:** 12-factor config, `BaseSettings`, env değişkeni, **typed + startup-validate**,
 secret'ı koddan/repodan çıkarma.
+*(Sonradan Eklenen: pydantic-settings Settings nesnesi ile type-safe .env yapılandırması [TAMAMLANDI ✅])*
 
 **Sorun:** `config.py` düz modül — `load_dotenv()` + çıplak sabitler. Eksik/yanlış env
 sessizce default'a düşer, tip kontrolü yok. Prod'da config **doğrulanmalı**, eksikse
@@ -154,9 +156,10 @@ sessizce default'a düşer, tip kontrolü yok. Prod'da config **doğrulanmalı**
 
 ---
 
-## T16 — Async'e geç + lifespan + LLM timeout
+## T16 — Async'e geç + lifespan + LLM timeout (Özet: async answer, 30s LLM timeout guard ve lifespan state yükleme)
 **Öğren:** `async def`, event loop, **"loop'u bloklama" tuzağı**, LangChain `ainvoke`,
 FastAPI `lifespan`, `asyncio.wait_for`.
+*(Sonradan Eklenen: async answer_stream, 30s LLM timeout (TimeoutError -> 504) ve lifespan state yükleme [TAMAMLANDI ✅])*
 
 **Sorun 1:** `answer()` sync (`chain.invoke`). LLM çağrısı ağ I/O — async'in tam kazanç
 yeri (worker LLM'i beklerken başka istek sürer). **Sorun 2:** index `@lru_cache` ile
@@ -209,9 +212,10 @@ lazy/global cache'te — import-time sihir yerine açık lifecycle istiyoruz.
 
 ---
 
-## T17 — DB katmanı: SQLAlchemy (async) + Alembic
+## T17 — DB katmanı: SQLAlchemy (async) + Alembic (Özet: PostgreSQL ORM modelleri, asyncpg oturum yönetimi ve Alembic migrasyonu)
 **Öğren:** async engine, `async_sessionmaker`, dependency injection (`Depends`),
 declarative model, `pool_pre_ping`, migration.
+*(Sonradan Eklenen: PostgreSQL konusmalar, turlar, kullanicilar ve telemetri tabloları, Alembic a3f2c19d4e77 migrasyonu, Bcrypt + JWT Yetkilendirme [TAMAMLANDI ✅])*
 
 Amaç: Postgres'e bağlan, ORM modellerini ve `get_db` bağımlılığını kur, tabloları
 Alembic ile üret. Bu görevde **iş mantığı yok** — sadece DB iskeleti (T18 kullanacak).
@@ -285,9 +289,10 @@ python -c "import asyncio; from app.db.session import engine; from sqlalchemy im
 
 ---
 
-## T18 — Session store → Postgres (bellek `dict`'i öldür)
+## T18 — Session store → Postgres (bellek `dict`'i öldür) (Özet: In-memory SESSIONS yerine PostgreSQL konusmalar ve turlar tabloları)
 **Öğren:** neden in-memory prod'da kırık (restart, çok worker), repository deseni,
 kalıcılık, FK + `ON DELETE CASCADE`, transaction sınırı.
+*(Sonradan Eklenen: PostgreSQL tabanlı kalıcı sohbet hafızası, kullanici_id oturum izolasyonu ve N+1 sorgu optimizasyonlu repository katmanı [TAMAMLANDI ✅])*
 
 **Sorun:** `app/main.py`'deki `SESSIONS` dict process'e bağlı — restart'ta uçar, çok
 worker'da her worker ayrı hafıza tutar (kullanıcı bir turda hatırlar, sonraki turda unutur).
@@ -333,9 +338,10 @@ curl ... /v1/chat  {"soru": "peki ne zaman gelir?", "session_id": "<id>"}
 
 ---
 
-## T19 — Hata yönetimi + logging + health
+## T19 — Hata yönetimi + logging + health (Özet: X-Request-ID middleware, /health & /ready probes, slowapi Rate Limit 8/min, Admin telemetri kapısı)
 **Öğren:** exception handler, **doğru HTTP status**, gözlemlenebilirlik (structured log),
 liveness vs readiness, CORS, API versioning (`/v1`).
+*(Sonradan Eklenen: X-Request-ID middleware, /health & /ready probes, slowapi 8/min Rate Limiting (güvenli origin'ler), GET /v1/admin/telemetry ve POST /v1/admin/ingest (Path Traversal filtreli & yetkili) kapıları [TAMAMLANDI ✅])*
 
 **Sorun:** Şu an her hata ya 500 ya da ham traceback. Prod'da: doğru status kodu, temiz
 hata gövdesi, izlenebilir log, ve "ayakta mıyım / hazır mıyım" ayrımı gerekir.
@@ -369,10 +375,11 @@ hata gövdesi, izlenebilir log, ve "ayakta mıyım / hazır mıyım" ayrımı ge
 
 ---
 
-## T20 — Testler: pytest + gerçek test DB (integration)
+## T20 — Testler: pytest + gerçek test DB (integration) (Özet: pytest ve httpx AsyncClient ile brewbuddy_test veritabanı entegrasyon testleri 10/10)
 **Öğren:** integration test, **test DB izolasyonu**, async test client, fixture, regression.
+*(Sonradan Eklenen: pytest ve httpx AsyncClient ile brewbuddy_test entegrasyon ve test_rrf unit testleri 11/11 %100 geçti [TAMAMLANDI ✅])*
 
-**Neden:** Ödev 1–3'te tüm verify **elle**. Config/DB/session yolunu elle test etmek
+**Neden:** Ödev 1–3'te tüm verify **elle**. Config/DB/session yolunu mebbur test etmek
 kırılgan. "Restart sonrası geçmiş duruyor mu?" gibi kritik davranış **otomatik**
 kanıtlanmalı — sonra bir değişiklik bozarsa test yakalar.
 
@@ -407,8 +414,9 @@ kanıtlanmalı — sonra bir değişiklik bozarsa test yakalar.
 
 ---
 
-## T21 — (opsiyonel) Streaming (astream → SSE) — *T20'siz yapma*
+## T21 — (opsiyonel) Streaming (astream → SSE) — *T20'siz yapma* (Özet: POST /v1/chat/stream ile Server-Sent Events canlı token akışı)
 **Öğren:** streaming response, Server-Sent Events, LangChain `astream`, TTFB/UX.
+*(Sonradan Eklenen: SSE /v1/chat/stream canlı akış ve kelime kelime yanıt üretimi [TAMAMLANDI ✅])*
 
 **Sorun:** `/v1/chat` tüm cevabı bekletip tek seferde döner. Chatbot'ta kullanıcı
 token-token akış bekler (ChatGPT hissi). Async zaten var → `astream` doğal gelir.
@@ -432,8 +440,9 @@ token-token akış bekler (ChatGPT hissi). Async zaten var → `astream` doğal 
 
 ---
 
-## T22 — (opsiyonel) pgvector'e taşıma — Ödev 5 köprüsü — *T20'siz yapma*
+## T22 — (opsiyonel) pgvector'e taşıma — Ödev 5 köprüsü — *T20'siz yapma* (Özet: FAISS yerine PostgreSQL pgvector eklentisi ve RRF hibrit arama)
 **Öğren:** pgvector extension, `langchain_postgres` PGVector, tek-store mimarisi.
+*(Sonradan Eklenen: PGVector vektör veritabanı taşınması ve RRF hibrit arama entegrasyonu [TAMAMLANDI ✅])*
 
 **Fikir:** Session artık Postgres'te. Vektör store'u da Postgres'e alırsan **tek DB**:
 session + embedding. FAISS `index/` dosyası ve `ş`-path tuzağı emekliye ayrılır.
