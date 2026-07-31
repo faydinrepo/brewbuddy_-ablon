@@ -6,12 +6,23 @@
 
 ## 📐 1. Sistem Mimarisi & Teknoloji Katmanı (Temel Altyapı)
 
-BrewBuddy projemizde kurduğumuz **FastAPI + PostgreSQL + pgvector + SSE Streaming + React TS UI** mimarisi, bu projenin ana omurgasını oluşturacaktır.
+BrewBuddy projemizde kurduğumuz **FastAPI + PostgreSQL + pgvector + SSE Streaming** backend omurgası üzerine **Expo (React Native Cross-Platform)** ön yüz mimarisi kurulacaktır.
+
+### 📱 A. Çapraz Platform Ön Yüz Stratejisi (Expo + Expo Router Unified Codebase)
+* **Tek Kod Tabanı (iOS, Android & Web):** **Expo SDK + Expo Router (`react-native-web`)** kullanılarak 5 ana sekme (*RAG Chatbot, Hareketler/Kas Haritası, Rehabilitasyon, Takviyeler, AI Dönemleme*) hem mobil cihazlarda hem de web tarayıcıda tek bir kod tabanından çalıştırılır.
+* **State Management & Caching:** **Zustand** (uygulama içi global state) + **TanStack Query** (RAG sunucu yanıtları, önbellek ve streaming yönetimi).
+* **SSE Streaming Akış Çözümü:** FastAPİ'den gelen kelime kelime canlı sohbet yanıtlarının React Native'de sorunsuz çalışması için **`react-native-sse`** polyfill kütüphanesi entegre edilir.
+* **Otomatik Tip Güvenliği (`openapi-typescript`):** Backend Pydantic modellerinden otomatik TypeScript arayüzleri üretilerek uçtan uca tip güvenliği sağlanır.
+
+### ⚡ B. Altyapı & Veritabanı Stratejisi (Supabase + FastAPI Cloud)
+* **Veritabanı & Vektör Motoru:** **Supabase (PostgreSQL + pgvector)** — pgvector eklentisi hazır, kullanıcı kimlik doğrulaması (Auth) ve dosya depolama altyapısı dahildir.
+* **Backend Barındırma:** FastAPI servisinin Render / Railway üzerinde barındırılması.
+* **Web Barındırma:** Expo Router web çıktısının Vercel / Netlify üzerinde dağıtılması.
 
 ```mermaid
 graph TD
-    subgraph Frontend ["📱 FitBuddy Gym Super-App UI"]
-        TAB1["💬 1. Bilimsel RAG Asistanı & Empatik Sohbet Yoldaşı"]
+    subgraph Frontend ["📱 Expo Cross-Platform UI (iOS / Android / Web)"]
+        TAB1["💬 1. Bilimsel RAG Asistanı & Empatik Sohbet Yoldaşı\n(react-native-sse Streaming)"]
         TAB2["🏋️‍♂️ 2. Hareketler Menüsü (Animasyonlu & Biyomekanik)"]
         TAB3["🧘‍♀️ 3. Ağrı Giderici Rehabilitasyon & Mobilite Menüsü"]
         TAB4["🌿 4. Doğal Besinler & Bilimsel Takviye Kütüphanesi"]
@@ -139,8 +150,9 @@ graph TD
 
 ### 🔹 2. Kırmızı Bayrak (Red-Flag) Eşik Sistemi & Tavsiye Sınırı
 Sistem ağrı ve rahatsızlık bildirimlerini iki kesin eşik seviyesinde değerlendirir:
-* 🔴 **Kırmızı Bayrak Semptomları (Hard Guardrail):**
+* 🔴 **Kırmızı Bayrak Semptomları (Hard Guardrail — Deterministik Python `if-else` Kuralları):**
   - **Semptomlar:** Gece uykudan uyandıran ağrı, belirgin eklem şişliği/morarma, keskin batan sızı, eklemde kitlenme ve belirgin hareket kısıtlılığı.
+  - **Deterministik Uygulama:** Bu kritik güvenlik kararları LLM modelinin insafına bırakılmaz; backend'de sabit kural tabanlı (deterministik `if-else`) filtrelerle yürütülür. Hem %100 sapmasız yasal güvenlik sağlanır hem de gereksiz LLM çağrı maliyeti oluşmaz.
   - **Eylem:** Sistem bu durumda yumuşak bir tavsiye vermez; öneri sunmayı **derhal durdurur (Hard Guardrail)** ve doğrudan net bir yönlendirme yapar:
     > 🔴 *"Bu belirtiler (gece ağrısı, eklem şişliği, keskin sızı) tıbbi değerlendirme gerektirebilecek ciddi sinyallerdir. Bu aşamada antrenman veya egzersiz önerisi sunmam doğru olmaz. Lütfen vakit kaybetmeden bir hekime veya fizyoterapiste danışın."*
 * 🟢 **Hafif / Yaygın Durumlar (Normal Akış):**
@@ -335,7 +347,8 @@ graph TD
 ├── 2. KVKK Uyum Metni + Açık Rıza + AES-256 Veritabanı Kolon Şifrelemesi
 ├── 3. 100+ Golden Q&A Eval Test Seti + System Prompt Versiyonlama & CI/CD Otomatik Regresyon Gate (MVP Şartı!)
 ├── 4. Tıklanabilir Kaynak İzlenebilirliği (Citation Provenance: PMCID/DOI)
-└── 5. 3 Katmanlı RAG Deposu (Meta-Analizler, Examine/MASS/SBS Sentez, PubMed API)
+├── 5. 3 Katmanlı RAG Deposu (Meta-Analizler, Examine/MASS/SBS Sentez, PubMed API)
+└── 6. Expo Cross-Platform İskeleti (iOS/Android/Web Expo Router) + react-native-sse Streaming Prototipi
 
 🟡 FAZ 2 — Kırmızı Bayrak Eşik Motoru & Akıllı Semptom/İlaç Güvenliği (Yüksek Öncelik / Orta Yapılabilirlik)
 ├── 1. Kırmızı Bayrak (Red-Flag) Eşik Sistemi & Hard Guardrail (Doktora/Fizyoterapiste Sevk)
